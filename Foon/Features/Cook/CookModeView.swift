@@ -113,9 +113,13 @@ struct CookModeView: View {
     private func stepPage(_ step: String, number: Int) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                Text("Step \(number) of \(meal.steps.count)").font(.foonHeadline).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    Text("Step \(number) of \(meal.steps.count)").font(.foonHeadline).foregroundStyle(Palette.paprika)
+                    StepProgress(step: number, of: meal.steps.count)
+                }
                 Text(step).font(.system(.title)).foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                    .foonCard(padding: Spacing.xl)
                 ForEach(Array(CookSteps.timers(in: step).enumerated()), id: \.offset) { _, timer in
                     Button {
                         timers.start(timer, dish: meal.name)
@@ -148,7 +152,7 @@ struct CookModeView: View {
                     let remaining = timer.remaining(at: context.date)
                     HStack(spacing: Spacing.s) {
                         Image(systemName: remaining == 0 ? "bell.fill" : "timer")
-                            .foregroundStyle(remaining == 0 ? Palette.paprika : .secondary)
+                            .foregroundStyle(Palette.paprika)
                         Text(timer.label).font(.foonBody)
                         Spacer()
                         Text(remaining == 0 ? String(localized: "cook.timer.finished", defaultValue: "Done", comment: "Cook mode: a timer that has finished")
@@ -164,11 +168,15 @@ struct CookModeView: View {
                             .buttonStyle(.borderless)
                             .accessibilityLabel("Stop the \(timer.label) timer")
                     }
+                    .padding(.leading, Spacing.m)
+                    .padding(.trailing, Spacing.xs)
+                    .padding(.vertical, Spacing.xs)
+                    .background(Palette.cardSurface, in: .rect(cornerRadius: Radius.card, style: .continuous))
                     .accessibilityElement(children: .contain)
                 }
             }
-            .padding(Spacing.l)
-            .background(.bar)
+            .padding(.horizontal, Spacing.l)
+            .padding(.top, Spacing.s)
         }
     }
 
@@ -223,6 +231,23 @@ struct CookModeView: View {
         URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!
         #endif
     }()
+}
+
+/// How far through the steps: one segment per step, paprika up to this one. VoiceOver hears "Step 2 of 6" above it.
+private struct StepProgress: View {
+    let step: Int
+    let of: Int
+
+    var body: some View {
+        HStack(spacing: Spacing.xs) {
+            ForEach(1...max(of, 1), id: \.self) { index in
+                Capsule()
+                    .fill(index <= step ? AnyShapeStyle(Palette.paprika) : AnyShapeStyle(Palette.paprika.opacity(0.14)))
+                    .frame(height: 4)
+            }
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 #Preview("Cook mode") {

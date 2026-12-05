@@ -123,3 +123,5 @@ Round 3 (2026-12) brings in Figma's Ideas, Family, Cook mode and Welcome frames,
 
 - **Welcome** (#371): the wordmark is paprika (its one use outside actions), the tagline is ink, and a quiet line
   follows it. The brand block sits centred; Continue with Apple stays full width at the bottom.
+- **Cook mode** (#372): "Step 2 of 6" in paprika over a segmented progress bar; the step's text sits in a card;
+  running timers are card rows on cream instead of a gray bar. The title and Done stay the system's (iPad and Mac).
