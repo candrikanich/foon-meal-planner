@@ -17,7 +17,7 @@ Use the role, never a raw color. Every pair below meets WCAG AA in light and dar
 | `Palette.cardSurface` | Cards, list rows, sheets' grouped content | Screen background |
 | `Palette.ink` | Primary text and icons | |
 | `.secondary` | Supporting text: subtitles, counts, footers | Anything tappable alone |
-| `Palette.paprika` | The one main action, app tint, "Tonight", selection | Body text, decoration, warnings |
+| `Palette.paprika` | The one main action, app tint, "Tonight", selection, the Welcome wordmark | Body text, decoration, warnings |
 | `Palette.onPaprika` | Text/icons on a paprika fill | |
 | `Palette.herb` | Reasons ("Nora's favorite"), success, "Home" | Buttons |
 | `Palette.caution` | Allergy flags, warnings, needs-attention | Anything else, so it keeps meaning |
@@ -118,3 +118,8 @@ against fuller Figma screens later:
 - **Reaction tiles** use the tokens (`s`/`xs` spacing, `Radius.medium`) and the effort pill's fill.
 - **Previews:** This Week, Cook mode, meal detail, the showcase and onboarding each have dark and accessibility-size
   previews. The Tonight sheet's look waits on #335.
+
+Round 3 (2026-12) brings in Figma's Ideas, Family, Cook mode and Welcome frames, one screen per PR:
+
+- **Welcome** (#371): the wordmark is paprika (its one use outside actions), the tagline is ink, and a quiet line
+  follows it. The brand block sits centred; Continue with Apple stays full width at the bottom.
