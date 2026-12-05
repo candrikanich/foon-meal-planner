@@ -800,6 +800,9 @@
     "A parent said no in the email. %@ can't use Foon until a parent agrees." : {
 
     },
+    "A place for everyone at the table" : {
+
+    },
     "A plain summary, not the privacy policy. What you can export or delete is back on Family, under Your data." : {
 
     },
@@ -5380,6 +5383,9 @@
 
     },
     "Your email" : {
+
+    },
+    "Your family" : {
 
     },
     "Your family has a new address. Forward receipts to it from now on." : {

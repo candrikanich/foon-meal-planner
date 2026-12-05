@@ -32,7 +32,7 @@ struct FamilyView: View {
                             HStack(spacing: Spacing.m) {
                                 Text(household.emoji ?? "🏡").font(.largeTitle).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                                    Text(household.name).font(.title2.bold())
+                                    Text(household.name).font(.foonTitle).foregroundStyle(Palette.ink)
                                     if isOwner { SubscriptionHeaderLine() }
                                 }
                             }
@@ -68,7 +68,7 @@ struct FamilyView: View {
 
                     if store.isPlanner { EngagementSection(rows: store.engagement) }
 
-                    Section("Family") {
+                    Section("Your family") {
                         ForEach(store.visibleMembers) { member in
                             NavigationLink {
                                 MemberDetailView(memberID: member.id)
@@ -278,6 +278,7 @@ struct FamilyView: View {
             // Again when someone becomes a planner or stops being one, so it never shows to someone who can't plan.
             .task(id: store.isPlanner ? store.household?.id : nil) { await store.loadEngagement() }
             .navigationTitle("Family")
+            .navigationSubtitle("A place for everyone at the table")
             .toolbar {
                 if store.canManagePeople {
                     ToolbarItem(placement: .primaryAction) {
@@ -372,21 +373,17 @@ struct MemberRow: View {
         HStack(spacing: Spacing.m) {
             MemberAvatar(member: member)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                HStack(spacing: 6) {
-                    Text(member.firstName).font(.body.weight(.medium))
+                HStack(spacing: Spacing.s) {
+                    Text(member.firstName).font(.foonHeadline).foregroundStyle(Palette.ink)
                     if isYou {
-                        Text("You").font(.caption).foregroundStyle(.secondary)
+                        Text("You").font(.foonCaption).foregroundStyle(.secondary)
                     }
                     if member.guardian {
-                        Text("Parent")
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(.tint.opacity(0.15)))
+                        Chip(text: String(localized: "Parent"), tint: Palette.paprika)
                     }
                 }
                 Text(details)
-                    .font(.subheadline)
+                    .font(.foonBody)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -411,5 +408,31 @@ struct MemberRow: View {
         .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
         .environment(PlanActivityStore(householdID: Household.sample.id, client: .preview(started: true)))
         .environment(SubscriptionStore(householdID: Household.sample.id, client: .preview(), storeKit: .preview))
+        .task { await store.load() }
+}
+
+#Preview("Parent, dark") {
+    let store = HouseholdStore.preview()
+    FamilyView()
+        .environment(store)
+        .environment(SessionStore(auth: .preview()))
+        .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
+        .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
+        .environment(PlanActivityStore(householdID: Household.sample.id, client: .preview(started: true)))
+        .environment(SubscriptionStore(householdID: Household.sample.id, client: .preview(), storeKit: .preview))
+        .preferredColorScheme(.dark)
+        .task { await store.load() }
+}
+
+#Preview("Parent, accessibility size") {
+    let store = HouseholdStore.preview()
+    FamilyView()
+        .environment(store)
+        .environment(SessionStore(auth: .preview()))
+        .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
+        .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
+        .environment(PlanActivityStore(householdID: Household.sample.id, client: .preview(started: true)))
+        .environment(SubscriptionStore(householdID: Household.sample.id, client: .preview(), storeKit: .preview))
+        .dynamicTypeSize(.accessibility2)
         .task { await store.load() }
 }
