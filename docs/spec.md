@@ -190,7 +190,7 @@ Full starter list with categories and tags: [Starter Pack](starter-pack.md)
 
 **Idea inbox.** Anyone can request a dish. Dated requests ("steak Friday, my night off") land on that week's plan; "someday" wishes sit in a backlog the planner pulls from. New dishes start tagged as trials until everyone has reacted.
 
-**Ideas tab.** Sections: For this week (dated), Someday, New finds (shared recipes processing or awaiting review). Cards show requester, link preview, note, +1s from others ("me too"), and status (Waiting, Planned for Friday, Tried). One "I want..." button: pick from library, share or paste a link, snap a photo, or type freely, with an optional night.
+**Ideas tab.** Sections: For this week (dated), Someday, New finds (shared recipes processing or awaiting review). Cards show requester, link preview, note, +1s from others ("me too"), and status (Asked, Planned for Friday, Tried). One "I want..." button: pick from library, share or paste a link, snap a photo, or type freely, with an optional night.
 
 **Inbox rules.** No hard decline and no request limits. Planner actions: Plan it, Save to library, Not this week (carries forward), and Save for a special occasion (resurfaces on birthday or celebration nights: "He's wanted crab legs since March"); plain archive for clutter. Unplanned dated requests move to Someday. Requests with multiple +1s get top priority in Build my week, on a night everyone who wants it is home. Requesters are notified when their idea makes the plan.
 
@@ -204,7 +204,7 @@ Full starter list with categories and tags: [Starter Pack](starter-pack.md)
   - Someday: no date, a night gone by without being planned, or saved for a special occasion. Most me-toos first, then oldest.
   - A request planned in an earlier week is Tried and leaves the board.
   - New finds: links not yet turned into a library dish.
-  - Status reads Waiting, Planned for Friday, Tried (its planned night has passed), or Special occasion.
+  - Status reads Asked, Planned for Friday, Tried (its planned night has passed), or Special occasion. Its chip is paprika with a raised hand while asked, herb with a check once planned, and quiet for the rest.
 - **Planning:** an open, dated request for a library dish this week lands on its night in Build my week (already a kept night; see Weekly planning).
 - **Retention:** deleting an adult's account clears their notes on requests, as does anonymizing a removed kid. A withdrawn kid's own requests and me-toos are erased.
 

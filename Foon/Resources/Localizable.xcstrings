@@ -1130,6 +1130,9 @@
     "Ask who's home at" : {
 
     },
+    "Asked" : {
+
+    },
     "Asked for %@. It's on the Ideas tab." : {
 
     },
@@ -5028,9 +5031,6 @@
         }
       }
     },
-    "Waiting" : {
-
-    },
     "Waiting for a parent" : {
 
     },
@@ -5104,6 +5104,9 @@
 
     },
     "What did you have?" : {
+
+    },
+    "What everyone is craving" : {
 
     },
     "What everyone thinks" : {
