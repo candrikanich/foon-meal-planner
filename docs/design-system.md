@@ -123,6 +123,10 @@ Round 3 (2026-12) brings in Figma's Ideas, Family, Cook mode and Welcome frames,
 
 - **Welcome** (#371): the wordmark is paprika (its one use outside actions), the tagline is ink, and a quiet line
   follows it. The brand block sits centred; Continue with Apple stays full width at the bottom.
+- **Family** (#374): subtitle "A place for everyone at the table"; the people section is "Your family"; the Parent
+  badge is a paprika `Chip` and rows use the type tokens. Kept from today, against the mock: Adult or Kid instead of
+  exact ages (minimal data), "Add member" instead of "Invite" (inviting is per person, on their page), and every
+  section the mock left out.
 - **Ideas** (#373): subtitle "What everyone is craving"; status chips carry an icon and a tint (Asked paprika,
   Planned herb, Tried and Special occasion quiet). "Waiting" became "Asked". "I want..." stays in the toolbar, and
   a Later or Someday chip isn't added: the section header already says it.
