@@ -64,12 +64,12 @@ struct Chip: View {
     var tint: Color = Palette.herb
 
     var body: some View {
-        Label {
-            Text(text)
-        } icon: {
+        // Not a Label: in a List, Label puts its icon in a fixed-width column, far from the text.
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
             if let systemImage { Image(systemName: systemImage).accessibilityHidden(true) }
+            Text(text)
         }
-        .labelStyle(.titleAndIcon)
+        .accessibilityElement(children: .combine)
         .font(.foonCaption)
         .foregroundStyle(tint)
         .padding(.horizontal, Spacing.s)

@@ -163,6 +163,7 @@ struct CookModeView: View {
                         Button("Stop", systemImage: "xmark.circle.fill") { timers.stop(timer.id) }
                             .labelStyle(.iconOnly)
                             .font(.title2)
+                            .foregroundStyle(.secondary)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                             .buttonStyle(.borderless)
@@ -206,7 +207,6 @@ struct CookModeView: View {
             }
         }
         .padding(Spacing.l)
-        .background(.bar)
     }
 
     /// The steps stay on screen with flour on your hands.

@@ -132,3 +132,7 @@ Round 3 (2026-12) brings in Figma's Ideas, Family, Cook mode and Welcome frames,
   a Later or Someday chip isn't added: the section header already says it.
 - **Cook mode** (#372): "Step 2 of 6" in paprika over a segmented progress bar; the step's text sits in a card;
   running timers are card rows on cream instead of a gray bar. The title and Done stay the system's (iPad and Mac).
+- **QA polish** (2026-12-05, from Chris's QA screenshots): `Chip` is an `HStack` with `xs` between icon and text,
+  because a `Label` in a List puts its icon in a wide column. Cook mode's Back / Next bar sits on cream (no `.bar`
+  seam) and a timer's stop button is `.secondary`, so All done stays the one paprika fill. The Share recipes tip fills
+  its white row instead of a system-gray box inside it.
