@@ -8,12 +8,21 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: Spacing.l) {
             Spacer()
-            Text("Foon")
-                .font(.foonLargeTitle)
-                .foregroundStyle(Palette.ink)
-            Text("Different tastes. Same table.")
-                .font(.foonHeadline)
-                .foregroundStyle(.secondary)
+            VStack(spacing: Spacing.l) {
+                // The wordmark is the one place paprika marks something other than an action.
+                Text("Foon")
+                    .font(.foonLargeTitle)
+                    .foregroundStyle(Palette.paprika)
+                Text("Different tastes. Same table.")
+                    .font(.foonTitle)
+                    .foregroundStyle(Palette.ink)
+                Text("A little less planning. More time together.")
+                    .font(.foonBody)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             Spacer()
             SignInWithAppleButton(.continue) { request in
                 // Supabase Auth needs an email to create the account; Apple's private relay is fine.
@@ -25,7 +34,7 @@ struct WelcomeView: View {
             }
             .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
             .frame(maxWidth: 375)
-            .frame(height: 50)
+            .frame(height: 52)
             if let message = session.errorMessage {
                 Text(message)
                     .font(.foonCaption)
@@ -59,7 +68,19 @@ struct WelcomeView: View {
     }
 }
 
-#Preview {
+#Preview("Welcome") {
     WelcomeView()
         .environment(SessionStore(auth: .preview()))
+}
+
+#Preview("Welcome, dark") {
+    WelcomeView()
+        .environment(SessionStore(auth: .preview()))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Welcome, accessibility size") {
+    WelcomeView()
+        .environment(SessionStore(auth: .preview()))
+        .dynamicTypeSize(.accessibility2)
 }
