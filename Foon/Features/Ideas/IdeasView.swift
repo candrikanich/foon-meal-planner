@@ -26,7 +26,12 @@ struct IdeasView: View {
             List {
                 Group {
                     if showsShareTip, TipRules.eligible(onMac: FoonTips.onMac, canShop: false).contains(.shareToFoon) {
-                        Section { TipView(shareTip) }
+                        // The tip fills its white row, so no system-gray box sits inside the card.
+                        Section {
+                            TipView(shareTip)
+                                .tipBackground(Palette.cardSurface)
+                                .listRowInsets(EdgeInsets())
+                        }
                     }
                     if let message = ideas.errorMessage {
                         Section { Text(message).foregroundStyle(.red) }
