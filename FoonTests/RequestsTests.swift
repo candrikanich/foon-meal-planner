@@ -174,6 +174,7 @@ struct RequestLandingTests {
         #expect(RequestText.from("Nora", request: request) == "From Nora, for Friday")
         #expect(RequestText.from("Nora", request: DinnerRequest(requestedByMemberID: nora, title: "x")) == "From Nora")
         #expect(RequestText.status(.specialOccasion) == "Special occasion")
+        #expect(RequestText.status(.waiting) == "Asked")
         #expect(RequestText.status(.planned(monday.adding(days: 4))) == "Planned for Friday")
     }
 }

@@ -48,6 +48,7 @@ struct IdeasView: View {
             }
                 .foonGrouped()
             .navigationTitle("Ideas")
+            .navigationSubtitle("What everyone is craving")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("I want...", systemImage: "plus") { asking = true }
@@ -105,7 +106,9 @@ struct RequestRow: View {
                 }
                 if let note = request.note { Text(note).font(.foonBody).foregroundStyle(Palette.ink) }
                 HStack(spacing: Spacing.s) {
-                    Chip(text: RequestText.status(RequestBoard.shown(request, today: week.todayDay)))
+                    let shown = RequestBoard.shown(request, today: week.todayDay)
+                    Chip(text: RequestText.status(shown), systemImage: RequestText.statusImage(shown),
+                         tint: RequestText.statusTint(shown))
                     if !request.plusOnes.isEmpty {
                         Label(request.plusOnes.count == 1 ? String(localized: "1 me-too")
                                                           : String(localized: "\(request.plusOnes.count) me-toos"),
@@ -173,12 +176,31 @@ enum RequestText {
 
     static func status(_ shown: RequestBoard.Shown) -> String {
         switch shown {
-        case .waiting: String(localized: "Waiting")
+        case .waiting: String(localized: "Asked", comment: "Idea status: asked for, not planned yet")
         case .planned(let day):
             String(localized: "Planned for \(day.date().formatted(.dateTime.weekday(.wide)))",
                    comment: "Idea status: the night it's planned")
         case .tried: String(localized: "Tried")
         case .specialOccasion: String(localized: "Special occasion")
+        }
+    }
+
+    /// The status chip's icon: asked is a raised hand like me too, planned a check, tried a fork.
+    static func statusImage(_ shown: RequestBoard.Shown) -> String {
+        switch shown {
+        case .waiting: "hand.raised.fill"
+        case .planned: "checkmark"
+        case .tried: "fork.knife"
+        case .specialOccasion: "sparkles"
+        }
+    }
+
+    /// Asked waits on a planner, so it takes the action color; planned is done, so herb; the rest are quiet.
+    static func statusTint(_ shown: RequestBoard.Shown) -> Color {
+        switch shown {
+        case .waiting: Palette.paprika
+        case .planned: Palette.herb
+        case .tried, .specialOccasion: .secondary
         }
     }
 }
@@ -200,6 +222,36 @@ enum RequestText {
         await household.load()
         await library.load(members: Member.sampleFamily)
     }
+}
+
+#Preview("Ideas, dark") {
+    let household = HouseholdStore.preview()
+    let ideas = IdeasStore(householdID: Household.sample.id, client: .preview())
+    IdeasView()
+        .environment(household)
+        .environment(ideas)
+        .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
+        .environment(WeekStore(householdID: Household.sample.id, client: .preview(started: true)))
+        .preferredColorScheme(.dark)
+        .task {
+            await household.load()
+            await ideas.load()
+        }
+}
+
+#Preview("Ideas, accessibility size") {
+    let household = HouseholdStore.preview()
+    let ideas = IdeasStore(householdID: Household.sample.id, client: .preview())
+    IdeasView()
+        .environment(household)
+        .environment(ideas)
+        .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
+        .environment(WeekStore(householdID: Household.sample.id, client: .preview(started: true)))
+        .dynamicTypeSize(.accessibility2)
+        .task {
+            await household.load()
+            await ideas.load()
+        }
 }
 
 #Preview("Ideas") {
