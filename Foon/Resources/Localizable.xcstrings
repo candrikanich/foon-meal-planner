@@ -1131,7 +1131,7 @@
 
     },
     "Asked" : {
-
+      "comment" : "Idea status: asked for, not planned yet"
     },
     "Asked for %@. It's on the Ideas tab." : {
 
