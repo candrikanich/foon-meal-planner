@@ -41,31 +41,38 @@ struct CrashReporting: Equatable, Sendable {
     @MainActor
     static func start(bundle: Bundle = .main) {
         guard let config = CrashReporting(info: bundle.infoDictionary ?? [:]) else { return }
-        SentrySDK.start { options in
-            options.dsn = config.dsn
-            options.environment = config.environment
-            options.sendDefaultPii = false
-            #if os(iOS)
-            options.attachScreenshot = false
-            options.attachViewHierarchy = false
-            #endif
-            options.enableCaptureFailedRequests = false
-            options.tracesSampleRate = NSNumber(value: config.tracesSampleRate)
-            // File paths can name a shared recipe, and SwiftData's queries can hold a family's values.
-            options.enableFileIOTracing = false
-            options.enableCoreDataTracing = false
-            options.beforeBreadcrumb = { breadcrumb in
-                guard keepsBreadcrumb(category: breadcrumb.category) else { return nil }
-                breadcrumb.data = withoutQueries(breadcrumb.data)
-                return breadcrumb
-            }
-            // sentry-cocoa 9 sends transactions through beforeSend too. Version 10 moves them to
-            // beforeSendTransaction, which needs the same withoutLocation when Foon upgrades.
-            options.beforeSend = { withoutLocation($0) }
-            options.beforeSendSpan = { span in
-                queryKeys.forEach { span.removeData(key: $0) }
-                return span
-            }
+        SentrySDK.start { config.configure($0) }
+    }
+
+    func configure(_ options: Options) {
+        options.dsn = dsn
+        options.environment = environment
+        options.sendDefaultPii = false
+        #if os(iOS)
+        options.attachScreenshot = false
+        options.attachViewHierarchy = false
+        #endif
+        // Sentry's own hang tracker keeps counting while iOS suspends the app, so it reported hangs of 15 and 72
+        // minutes with an idle main thread (FOON-IOS-4…9, sentry-cocoa #9205/#9329, won't fix). Apple's MetricKit
+        // measures hangs outside the app and only while it runs.
+        options.enableAppHangTracking = false
+        options.enableMetricKit = true
+        options.enableCaptureFailedRequests = false
+        options.tracesSampleRate = NSNumber(value: tracesSampleRate)
+        // File paths can name a shared recipe, and SwiftData's queries can hold a family's values.
+        options.enableFileIOTracing = false
+        options.enableCoreDataTracing = false
+        options.beforeBreadcrumb = { breadcrumb in
+            guard Self.keepsBreadcrumb(category: breadcrumb.category) else { return nil }
+            breadcrumb.data = Self.withoutQueries(breadcrumb.data)
+            return breadcrumb
+        }
+        // sentry-cocoa 9 sends transactions through beforeSend too. Version 10 moves them to
+        // beforeSendTransaction, which needs the same withoutLocation when Foon upgrades.
+        options.beforeSend = { Self.withoutLocation($0) }
+        options.beforeSendSpan = { span in
+            Self.queryKeys.forEach { span.removeData(key: $0) }
+            return span
         }
     }
 
