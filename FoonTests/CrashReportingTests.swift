@@ -19,6 +19,16 @@ struct CrashReportingTests {
         #expect(family.tracesSampleRate == 0.1)
     }
 
+    /// Sentry's own hang tracker reported hangs longer than the app had been running (FOON-IOS-4…9).
+    @Test func hangsComeFromMetricKitNotSentrysHangTracker() throws {
+        let config = try #require(CrashReporting(info: ["SentryDSN": dsn, "SentryEnvironment": "staging"]))
+        let options = Options()
+        config.configure(options)
+        #expect(!options.enableAppHangTracking)
+        #expect(options.enableMetricKit)
+        #expect(options.environment == "staging")
+    }
+
     @Test func touchesAndConsoleLinesNeverLeaveTheDevice() {
         #expect(!CrashReporting.keepsBreadcrumb(category: "touch"))
         #expect(!CrashReporting.keepsBreadcrumb(category: "console"))
