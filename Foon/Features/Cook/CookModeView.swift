@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// Cook mode (docs/spec.md → Cook mode): one step per screen in big type, one-tap timers found in the step, the
-/// screen kept awake, and tonight's serving notes up front. For beginner cooks as much as anyone.
+/// screen kept awake, and allergy flags and tonight's serving notes up front. For beginner cooks as much as anyone.
 struct CookModeView: View {
     @Environment(\.dismiss) private var dismiss
     let meal: LibraryMeal
+    /// What the dish contains that someone can't have (`CookAllergies`). Never behind a tap.
+    let allergies: AllergyCheck
     /// "Nora: keep everything separate", for whoever is home tonight (or everyone's, when it isn't tonight's dish).
     let servingNotes: [String]
     /// Whether the notes are tonight's (who's home), which titles them "Tonight".
@@ -16,8 +18,10 @@ struct CookModeView: View {
     @State private var awake: NSObjectProtocol?
     #endif
 
-    init(meal: LibraryMeal, servingNotes: [String], notesAreTonight: Bool = false, timers: CookTimers = CookTimers()) {
+    init(meal: LibraryMeal, allergies: AllergyCheck, servingNotes: [String], notesAreTonight: Bool = false,
+         timers: CookTimers = CookTimers()) {
         self.meal = meal
+        self.allergies = allergies
         self.servingNotes = servingNotes
         self.notesAreTonight = notesAreTonight
         _timers = State(initialValue: timers)
@@ -74,6 +78,14 @@ struct CookModeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 Text("Before you start").font(.foonLargeTitle).foregroundStyle(Palette.ink)
+                if !allergies.texts.isEmpty {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        Text("Allergies").font(.foonHeadline).accessibilityAddTraits(.isHeader)
+                        AllergyChips(check: allergies)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foonCard()
+                }
                 if !servingNotes.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.m) {
                         Text(notesAreTonight ? String(localized: "Tonight") : String(localized: "Serving notes"))
@@ -254,21 +266,33 @@ private struct StepProgress: View {
     var meal = LibraryMeal.sampleLibrary[0]
     meal.steps = ["Brown the beef in a big pot.", "Add the beans and tomatoes. Simmer 30 minutes.",
                   "Rest 5-10 minutes, then serve."]
-    return CookModeView(meal: meal, servingNotes: ["Nora: keep everything separate before mixing"],
+    return CookModeView(meal: meal, allergies: AllergyCheck(flags: [AllergyFlag(trigger: .allergen(.milk),
+                            members: [AllergyFlag.Member(id: UUID(), firstName: "Nora")], ingredients: ["cheddar"])]),
+                        servingNotes: ["Nora: keep everything separate before mixing"],
                         timers: CookTimers(notifier: .none))
+}
+
+#Preview("Cook mode, can't check allergies") {
+    var meal = LibraryMeal.sampleLibrary[0]
+    meal.steps = ["Brown the beef in a big pot."]
+    let note = String(localized: "No ingredients yet, so allergies can't be checked")
+    return CookModeView(meal: meal, allergies: AllergyCheck(note: note),
+                        servingNotes: [], timers: CookTimers(notifier: .none))
 }
 
 #Preview("Cook mode, dark") {
     var meal = LibraryMeal.sampleLibrary[0]
     meal.steps = ["Brown the beef in a big pot.", "Add the beans and tomatoes. Simmer 30 minutes, then 10 more."]
-    return CookModeView(meal: meal, servingNotes: [], timers: CookTimers(notifier: .none))
+    return CookModeView(meal: meal, allergies: AllergyCheck(), servingNotes: [], timers: CookTimers(notifier: .none))
         .preferredColorScheme(.dark)
 }
 
 #Preview("Cook mode, accessibility size") {
     var meal = LibraryMeal.sampleLibrary[0]
     meal.steps = ["Brown the beef in a big pot.", "Add the beans and tomatoes. Simmer 30 minutes."]
-    return CookModeView(meal: meal, servingNotes: ["Nora: keep everything separate before mixing"],
+    return CookModeView(meal: meal, allergies: AllergyCheck(flags: [AllergyFlag(trigger: .allergen(.milk),
+                            members: [AllergyFlag.Member(id: UUID(), firstName: "Nora")], ingredients: ["cheddar"])]),
+                        servingNotes: ["Nora: keep everything separate before mixing"],
                         timers: CookTimers(notifier: .none))
         .dynamicTypeSize(.accessibility2)
 }
