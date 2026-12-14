@@ -55,7 +55,8 @@ Phase 1; later phases branch from `main` after it merges (no stacking, see lesso
 1. Headings move to SF Pro (done in #331).
 2. Library becomes rows without photos (#333). Whether photos come back, or go entirely: #336.
 3. Meal detail is paused. The Tonight sheet (family dinner) and meal detail (recipe) both have value;
-   how they work together is #335. Phase 5 waits on it.
+   how they work together is #335. Phase 5 waits on it. Settled 2026-12-14 (Round 4 → Decisions): they stay
+   separate, and the Tonight sheet gains Start cooking. Phase 5's merged screen is dropped.
 4. Issues filed for every phase and gap.
 
 ## Issues
@@ -72,3 +73,91 @@ Phase 1; later phases branch from `main` after it merges (no stacking, see lesso
 | #338 | Data: Library multi-select filters |
 | #339 | Data: Library rows show who favorites the dish |
 | #340 | Data: prep line with cook window |
+
+## Round 4: Figma handoff (2026-12-14)
+
+The Figma handoff added frames 01a–10d on the Screens page. Light mode covers all of them. Dark and AX2 exist only for 01 Tonight, 02 onboarding, 03 Store mode and 04 This Week sheets. The audit against `main` is in [quiet-kitchen-audit.md](quiet-kitchen-audit.md). The frames are visual references, and the app's current behavior wins. Every existing control stays, either visible or under More. Allergy flags are never behind a tap.
+
+### Decisions (Chris, 2026-12-14)
+
+1. **Tonight = option A (linked sheet) + Start cooking. Closes #335.**
+   - The Tonight sheet and meal detail stay separate screens. The sheet's dish row opens meal detail.
+   - For tonight's dish, the sheet also gets a Start cooking button. It shows only when the night has a dish still in the library and that dish has steps.
+   - The hero card's Recipe stays, so cooking is two taps from This Week either way.
+   - Option B (merged ingredients and steps in the sheet) was turned down:
+     - It saves no taps.
+     - It would duplicate meal detail: Add to list, allergy chips, serving notes, sides, prep, AI banner and source link.
+     - At AX2 the ingredients sit several screens down.
+2. **No Cancel on sheets that save on tap.** The frames draw Cancel/Save on screens that apply every change immediately: Tonight, Kitchen, Food rules, Dinner jobs, Away dates, Rating round-up and Couldn't find it. Those screens get Done only. Real editors keep Cancel/Save: the member editor, allergies, the dish editor, I want… and Review receipt.
+
+### Found on main while auditing (fix regardless of the restyle)
+
+- **Cook mode shows no allergy flags** (`CookModeView` shows serving notes only). A cook who goes straight to Start cooking never sees "Contains milk (Nora)". This needs its own fix issue, ahead of Phase 2.
+- **The Tonight sheet shows no allergy flags.** They appear only on the hero card and in meal detail. Phase 2 fixes this.
+
+### Phases
+
+Each phase is its own issue and PR off `main`, with no stacking.
+
+1. **Foundations check.**
+   - Compare the Figma Foundations page (Colors Light/Dark, Type) with the asset catalog, `Palette`, `Font.foon*`, `Spacing` and `Radius` from #345.
+   - Fix only what differs, and add any new component the round 4 frames need, such as the grouped value row (label, value, accessory).
+   - Update docs/design-system.md.
+   - **Gate:** the design gallery in light, dark and AX2, plus iOS and macOS builds.
+   - **Result (2026-12-14): no code change needed.**
+     - All seven `Palette` colors in the asset catalog match the Figma variables exactly, in light and dark. Paprika, OnPaprika, Cream, CardSurface, Herb, Caution and Ink were each compared by hex.
+     - The tints are the palette color at 14%, as in code.
+     - **The Figma Type section is out of date.** It still lists SF Pro Rounded for Large Title, Title and Headline. Code dropped Rounded in #345, and the round 4 frames use plain SF Pro only (Regular, Semibold, Bold). So code is right, and the Foundations page needs updating in Figma.
+     - Sizes and weights match `Font.foon*` at the default size.
+     - The Figma "secondary" tint is labeled `opacity(0.14)` but its value is 8%. This is a mismatch inside Figma, and no code uses it.
+     - Foundations has no spacing or radius tokens, so `Spacing` and `Radius` stay as they are.
+     - **No grouped value row component.** SwiftUI's `LabeledContent` already does this in 20+ places (Family, member detail, Night detail and more). A wrapper would be a one-use abstraction, so a phase adds one only if a frame needs something `LabeledContent` can't do.
+2. **Tonight (01a, 01d) and meal detail (01c, 05e).**
+   - **Pure `TonightActions` function, tested first.** It takes the night, role, today, logged state, poll and dish state, and returns which actions show and which go under More.
+   - **Sheet layout:**
+     - Hero with allergy flags for whoever's home
+     - Swap + More
+     - Who's home
+     - Dinner plan: an effort menu pill like the hero's, the claim and the lock
+     - Meal detail row
+     - Start cooking
+   - **More holds:** What can we make?, Vote on dinner, Double it/Undo, Dinner jobs and Recent changes + Undo.
+   - The calendar busy suggestion stays inline when it applies.
+   - **Meal detail** keeps every section and gets a More menu for its toolbar actions. Delete still appears only for a dish that's never been used.
+   - **Previews:** planner, member, quick pick, empty night, a dish gone from the library, logged night, open poll, each claim state, dark and AX2.
+3. **Sheets with dark/AX2 frames (03, 04).** Restyle only, keeping current behavior:
+   - Swap still commits on tap.
+   - Couldn't find it stays one tap.
+   - Store mode keeps Close and Finish trip.
+   - Allergy chips and notes stay on every row.
+4. **Onboarding (02).**
+   - Keep the two real steps, Create household and then Who's at your table.
+   - Keep sample family, invite join, sign out, delete account and the policy links.
+   - Keep the allergy consent step.
+   - Frame 02c is not the Terms gate. Build it only if the family charter is approved.
+5. **Light-only groups (05a–d, 06–10).**
+   - Derive dark and AX2 from the tokens.
+   - One PR per group.
+   - All four reactions stay one tap.
+6. **New features from the frames.** Only the ones Chris picks, one issue each, each with a docs/spec.md update.
+
+### Open questions
+
+1. Say "kitchen" in the UI, or keep household and Family?
+2. Frame 02c, the family charter ("At our table"): build it with nothing stored, or cut it? It never replaces the Terms gate or the allergy consent.
+3. Which new features from the frames, if any? Candidates:
+   - Per-night dinner note
+   - Move or remove a night's dish
+   - Multiple-choice polls with voter names
+   - Couldn't find it options
+   - Freezer portions and thaw reminders
+   - New food-rule types
+   - Manual job assignment and rotation pairs
+   - Per-person away dates
+   - Effort in saved schedules
+   - Typed dinner memories (conflicts with the spec's photo-only memories)
+   - Week recap carry-over
+   - Receipt-apply toggles
+   - Household rename
+4. The frames are iPhone only. Keep today's iPad and Mac layouts?
+5. Are there notes in the Figma spec block "Design Quiet Kitchen screens"? The API couldn't read it.
