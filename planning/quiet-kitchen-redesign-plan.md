@@ -104,6 +104,14 @@ Each phase is its own issue and PR off `main`, with no stacking.
    - Fix only what differs, and add any new component the round 4 frames need, such as the grouped value row (label, value, accessory).
    - Update docs/design-system.md.
    - **Gate:** the design gallery in light, dark and AX2, plus iOS and macOS builds.
+   - **Result (2026-12-14): no code change needed.**
+     - All seven `Palette` colors in the asset catalog match the Figma variables exactly, in light and dark. Paprika, OnPaprika, Cream, CardSurface, Herb, Caution and Ink were each compared by hex.
+     - The tints are the palette color at 14%, as in code.
+     - **The Figma Type section is out of date.** It still lists SF Pro Rounded for Large Title, Title and Headline. Code dropped Rounded in #345, and the round 4 frames use plain SF Pro only (Regular, Semibold, Bold). So code is right, and the Foundations page needs updating in Figma.
+     - Sizes and weights match `Font.foon*` at the default size.
+     - The Figma "secondary" tint is labeled `opacity(0.14)` but its value is 8%. This is a mismatch inside Figma, and no code uses it.
+     - Foundations has no spacing or radius tokens, so `Spacing` and `Radius` stay as they are.
+     - **No grouped value row component.** SwiftUI's `LabeledContent` already does this in 20+ places (Family, member detail, Night detail and more). A wrapper would be a one-use abstraction, so a phase adds one only if a frame needs something `LabeledContent` can't do.
 2. **Tonight (01a, 01d) and meal detail (01c, 05e).**
    - **Pure `TonightActions` function, tested first.** It takes the night, role, today, logged state, poll and dish state, and returns which actions show and which go under More.
    - **Sheet layout:**
