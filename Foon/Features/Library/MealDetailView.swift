@@ -118,11 +118,13 @@ struct MealDetailView: View {
         .sheet(item: $editingNote, onDismiss: refreshUnused) { target in ServingNoteEditor(target: target) }
         #if os(iOS)
         .fullScreenCover(item: $cooking) { meal in
-            CookModeView(meal: meal, servingNotes: cookingNotes(meal), notesAreTonight: isTonight(meal))
+            CookModeView(meal: meal, allergies: cookingAllergies(meal), servingNotes: cookingNotes(meal),
+                         notesAreTonight: isTonight(meal))
         }
         #else
         .sheet(item: $cooking) { meal in
-            CookModeView(meal: meal, servingNotes: cookingNotes(meal), notesAreTonight: isTonight(meal))
+            CookModeView(meal: meal, allergies: cookingAllergies(meal), servingNotes: cookingNotes(meal),
+                         notesAreTonight: isTonight(meal))
         }
         #endif
         .sheet(item: $editing) { meal in
@@ -239,6 +241,11 @@ struct MealDetailView: View {
 
     private func isTonight(_ meal: LibraryMeal) -> Bool {
         week?.layout?.tonight?.mealID == meal.id
+    }
+
+    private func cookingAllergies(_ meal: LibraryMeal) -> AllergyCheck {
+        CookAllergies.check(meal: meal, tonight: week?.layout?.tonight, library: library.meals,
+                            allergies: library.allergies, lookup: library.lookup)
     }
 
     /// Serving notes for cook mode: for who's home tonight when this is tonight's dish, else everyone's.

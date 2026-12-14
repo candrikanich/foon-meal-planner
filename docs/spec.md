@@ -183,7 +183,7 @@ Full starter list with categories and tags: [Starter Pack](starter-pack.md)
 
 **Cook mode (Phase 2).** One step per screen, timers, screen stays awake, serving notes surfaced; supports beginner cooks.
 - v1 (#46, part 3): **Start cooking** on meal detail, for any dish with steps. Full screen on iPhone, a sheet on Mac.
-  - **Before you start:** serving notes (titled Tonight, for who's home, when it's tonight's dish; else everyone's), and the ingredients with amounts. Arrow keys page on a Mac.
+  - **Before you start:** allergy flags first, never behind a tap (#382): on tonight's dish for who's home, as on its card; else for everyone. A dish that can't be checked, or allergies that may be out of date, says so. Then serving notes (titled Tonight, for who's home, when it's tonight's dish; else everyone's), and the ingredients with amounts. Arrow keys page on a Mac.
   - **Steps:** one per page in big type; swipe or Back and Next on iPhone; All done at the end.
   - **Timers:** times found in a step ("simmer 30 minutes", "bake 1 1/2 hours", "rest 20-25 min", which starts at the low end) become one-tap timer buttons. Running timers count down at the bottom. "1 hour 30 minutes" is one timer, and "45 min-1 hour" starts at 45 minutes. Each schedules a local notification ("Timer done: 30 minutes. Time to check on chili."), so it goes off with the phone locked, and it shows with sound while Foon is open too. Stopping a timer or leaving cook mode cancels its alert. Foon asks for notification permission the first time a timer starts; with alerts off, cook mode says to keep Foon open and links to Settings.
   - **Screen:** kept awake while cook mode is open, on iPhone, iPad, and Mac.
