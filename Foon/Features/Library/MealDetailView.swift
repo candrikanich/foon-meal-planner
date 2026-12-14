@@ -420,43 +420,49 @@ struct MealDetailView: View {
         }
     }
 
+    /// Edit, then More (#385): everything else a planner does to a dish. Delete only for a dish that's never been used.
     @ToolbarContentBuilder
     private func toolbar(_ meal: LibraryMeal) -> some ToolbarContent {
         if canEdit {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { editing = meal }
             }
-            if meal.status.isInRotation {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Plan it", systemImage: "calendar.badge.plus") { planning = meal }
-                }
-            }
-            if LibraryStore.canCopy(meal) {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Copy and tweak", systemImage: "doc.on.doc") {
-                        Task {
-                            if let id = await library.copy(meal) { editing = library.meal(id) }
-                        }
-                    }
-                    .disabled(library.isCopying(meal))
-                }
-            }
-            if meal.status.isInRotation {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Archive", systemImage: "archivebox") {
-                        Task { await library.setArchived(true, mealID: meal.id) }
+            if meal.status.isInRotation || LibraryStore.canCopy(meal) || LibraryStore.canRestore(meal)
+                || library.canDelete(meal) {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        moreActions(meal)
+                    } label: {
+                        Label("More", systemImage: "ellipsis")
                     }
                 }
-            } else if LibraryStore.canRestore(meal) {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Back in rotation", systemImage: "arrow.uturn.backward") { restore(meal) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func moreActions(_ meal: LibraryMeal) -> some View {
+        if meal.status.isInRotation {
+            Button("Plan it", systemImage: "calendar.badge.plus") { planning = meal }
+        }
+        if LibraryStore.canCopy(meal) {
+            Button("Copy and tweak", systemImage: "doc.on.doc") {
+                Task {
+                    if let id = await library.copy(meal) { editing = library.meal(id) }
                 }
             }
-            if library.canDelete(meal) {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Delete", systemImage: "trash", role: .destructive) { deleting = meal }
-                }
+            .disabled(library.isCopying(meal))
+        }
+        if meal.status.isInRotation {
+            Button("Archive", systemImage: "archivebox") {
+                Task { await library.setArchived(true, mealID: meal.id) }
             }
+        } else if LibraryStore.canRestore(meal) {
+            Button("Back in rotation", systemImage: "arrow.uturn.backward") { restore(meal) }
+        }
+        if library.canDelete(meal) {
+            Divider()
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = meal }
         }
     }
 

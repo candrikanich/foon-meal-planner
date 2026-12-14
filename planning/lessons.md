@@ -2,7 +2,17 @@
 
 ## Core (Recurring)
 
-_None yet._
+### A test run can print its results and never exit
+**Times seen:** 2
+
+**What happened (2026-10-30):** Some `scripts/test.sh` runs with failing tests printed "Test run with ... failed" and then xcodebuild and the test host stayed up for hours. It's intermittent: other failing runs exit 65. A sample of a hung host shows the XCTest reporting queue stuck recording an issue, in `XCTSourceCodeContext.prepareForReporting` → `CSSymbolOwnerGetSymbolWithAddress` → `fopen` → `__open_nocancel`, with the main thread in `XCTWaiter` and no test frames. So symbolicating a failure sticks in a kernel `open()`; it isn't the tests.
+
+**Rule (test runs):** When the results have printed and the run hasn't exited, it's this. Read the results from the log, and check for a stale run sharing DerivedData. Run tests in the background with output in a log. A subprocess timeout can orphan xcodebuild.
+
+**Again (2026-12-14, #385):** the run sat for 18 minutes on `SubscriptionAccessTests.theIdsMatchTheServersAndTheLocalStoreConfig`. That test reads `Foon/Foon.storekit` with `String(contentsOfFile:)`, and a sample of the test host showed it in `open` → `__open` in the kernel, on `/Volumes/AlphabetSoup`. No results were printed this time. It's the same stuck `open()` on this volume, reached by the test's own read instead of symbolication.
+
+**Rule (test runs), added:** when a run stops making progress, sample the test host before waiting longer. If it's stuck in `open()` on this volume, stop the run and rerun with `-skip-testing:<that test>`, then say in the PR which test was skipped and why. CI runs it on another disk.
+
 
 ## Patterns
 
@@ -19,13 +29,6 @@ _None yet._
 **What happened (2026-10-31):** On #155, the security review found `LibraryStore.entry` passing a one-dish list to `LibraryQuery.entries`, which used the same list to find sides. So meal detail missed allergy flags from a side's ingredients, while the tile showed them. The bug was already on main, and my new note inherited it.
 
 **Rule (lookups):** When a function takes a list and reads related rows from it, check every caller for a filtered list. Keep what's displayed and what's looked up as separate parameters.
-
-### A test run can print its results and never exit
-**Times seen:** 1
-
-**What happened (2026-10-30):** Some `scripts/test.sh` runs with failing tests printed "Test run with ... failed" and then xcodebuild and the test host stayed up for hours. It's intermittent: other failing runs exit 65. A sample of a hung host shows the XCTest reporting queue stuck recording an issue, in `XCTSourceCodeContext.prepareForReporting` → `CSSymbolOwnerGetSymbolWithAddress` → `fopen` → `__open_nocancel`, with the main thread in `XCTWaiter` and no test frames. So symbolicating a failure sticks in a kernel `open()`; it isn't the tests.
-
-**Rule (test runs):** When the results have printed and the run hasn't exited, it's this. Read the results from the log, and check for a stale run sharing DerivedData. Run tests in the background with output in a log. A subprocess timeout can orphan xcodebuild.
 
 ### A macOS build can stall registering the app on this volume
 **Times seen:** 1

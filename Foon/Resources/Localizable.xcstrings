@@ -1262,6 +1262,9 @@
     "Changes the night's effort to rushed" : {
 
     },
+    "Changes whether they're home" : {
+
+    },
     "Changing dinner time moves tonight and every night after it." : {
 
     },
@@ -1392,7 +1395,7 @@
     "Cook once, eat twice" : {
 
     },
-    "Cook twice as much, and plan a night off later this week." : {
+    "Cook twice as much, and plan a night off later this week" : {
 
     },
     "Cooked this month" : {
@@ -1773,6 +1776,9 @@
     "Dinner on %@" : {
       "comment" : "Prep reminder title: a weekday"
     },
+    "Dinner plan" : {
+
+    },
     "Dinner tomorrow" : {
       "comment" : "Prep reminder title"
     },
@@ -1825,6 +1831,9 @@
       "comment" : "Prep reminder action"
     },
     "Double it" : {
+
+    },
+    "Double it: no later night is free" : {
 
     },
     "Doubled: leftovers %@" : {
@@ -2984,6 +2993,9 @@
     "Me too?" : {
 
     },
+    "Meal detail" : {
+
+    },
     "Meal name" : {
 
     },
@@ -3135,9 +3147,6 @@
 
     },
     "No ingredients yet. Tap Edit to add them." : {
-
-    },
-    "No later night this week can take the leftovers." : {
 
     },
     "No longer in the family" : {
@@ -3588,12 +3597,6 @@
 
     },
     "Planning mix" : {
-
-    },
-    "Plans fell through? See what you can make in the time there is." : {
-
-    },
-    "Plans fell through? Start a quick vote on what's for dinner." : {
 
     },
     "Plans it anyway" : {
@@ -4221,6 +4224,9 @@
     "Start your real family?" : {
 
     },
+    "Starts a quick vote on what's for dinner" : {
+
+    },
     "Starts a quick vote with these ideas and Takeout." : {
 
     },
@@ -4340,6 +4346,9 @@
 
     },
     "Tap one to add it. Planners get a reminder this long before dinner." : {
+
+    },
+    "Tap someone to change it." : {
 
     },
     "Tap the dinners your family already makes. You can add your own anytime." : {
@@ -4883,6 +4892,9 @@
 
     },
     "Trying new things" : {
+
+    },
+    "Tuesday, Dec 16" : {
 
     },
     "Turn off allergy alerts?" : {
