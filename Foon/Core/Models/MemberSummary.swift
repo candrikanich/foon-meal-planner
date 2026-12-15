@@ -29,6 +29,12 @@ extension Member {
         role == .planner ? String(localized: "Planner") : String(localized: "Member")
     }
 
+    /// The profile's line under the name, from the round 4 frame: "Kid", or "Adult · Parent". Planning has its own row.
+    var profileSubtitle: String {
+        guardian ? String(localized: "\(ageTitle) · Parent", comment: "Profile subtitle: Adult, then the family role")
+                 : ageTitle
+    }
+
     func statusTitle(today: CalendarDay) -> String {
         guard isAway(today: today) else { return String(localized: "Home") }
         guard let day = awayUntil else { return String(localized: "Away") }
@@ -43,6 +49,21 @@ extension Member {
         if out.count == WeekMath.weekdays.count { return String(localized: "Out every night", comment: "A member's usual schedule") }
         let days = out.map { $0.shortName() }.joined(separator: ", ")
         return String(localized: "Out \(days)", comment: "A member's usual schedule: short weekday names")
+    }
+}
+
+extension OnboardingModel.Answer {
+    /// What the allergy editor's choices will do, as they're made: "Dishes with milk or eggs get flagged for Nora."
+    /// `name` nil is the person's own profile. Nil with nothing chosen.
+    func flaggedSummary(for name: String?) -> String? {
+        let chosen = Allergen.allCases.filter { $0 != .custom && allergens.contains($0) }.map(\.displayName) + cleanedCustom
+        guard !chosen.isEmpty else { return nil }
+        let list = chosen.formatted(.list(type: .or))
+        guard let name else {
+            return String(localized: "Dishes with \(list) get flagged for you.", comment: "Allergy editor, own profile")
+        }
+        return String(localized: "Dishes with \(list) get flagged for \(name).",
+                      comment: "Allergy editor: the allergens chosen, then the person's first name")
     }
 }
 
