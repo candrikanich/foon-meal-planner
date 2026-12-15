@@ -32,6 +32,11 @@ struct LinkImportView: View {
 
     private var householdSize: Int { max(household.visibleMembers.count, 1) }
 
+    private func allergies(_ draft: MealDraft) -> AllergyCheck {
+        DraftAllergies.check(ingredients: draft.lines.map(\.name), sides: draft.sides, library: library.meals,
+                             members: library.allergies, lookup: library.lookup)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -48,7 +53,11 @@ struct LinkImportView: View {
                         Button(isWorking && draft == nil ? "Reading…" : "Read recipe", action: read)
                             .disabled(isWorking || isAdding || link.trimmingCharacters(in: .whitespaces).isEmpty)
                     } footer: {
-                        Text("Most recipe sites work. Foon reads the recipe card, not the whole page.")
+                        if draft == nil {
+                            Text("Most recipe sites work. Foon reads the recipe card, not the whole page.")
+                        } else {
+                            Text("The original link stays with the dish.")
+                        }
                     }
 
                     if let imported, let draft = Binding($draft) {
@@ -103,6 +112,7 @@ struct LinkImportView: View {
 
     @ViewBuilder
     private func preview(_ imported: RecipeImport, draft: Binding<MealDraft>) -> some View {
+        DraftAllergySection(check: allergies(draft.wrappedValue))
         Section {
             TextField("Meal name", text: draft.name)
         } footer: {
@@ -210,10 +220,17 @@ struct LinkImportView: View {
         .task { await household.load() }
 }
 
-#Preview {
+@MainActor @ViewBuilder
+private func linkImportPreview() -> some View {
     let household = HouseholdStore.preview()
     LinkImportView { _ in }
         .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
         .environment(household)
         .task { await household.load() }
 }
+
+#Preview { linkImportPreview() }
+
+#Preview("Dark") { linkImportPreview().preferredColorScheme(.dark) }
+
+#Preview("AX2") { linkImportPreview().dynamicTypeSize(.accessibility2) }

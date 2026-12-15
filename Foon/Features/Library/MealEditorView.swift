@@ -19,6 +19,15 @@ struct MealEditorView: View {
         _draft = State(initialValue: MealDraft(meal))
     }
 
+    /// Live, including ingredients and a side typed but not yet added: Save adds them, so their flags show before it.
+    private var allergies: AllergyCheck {
+        var pending = draft
+        pending.addIngredients(newIngredients)
+        pending.addSide(newSide, library: library.meals)
+        return DraftAllergies.check(ingredients: pending.lines.map(\.name), sides: pending.sides, library: library.meals,
+                                    members: library.allergies, lookup: library.lookup)
+    }
+
     private var suggestions: [String] {
         IngredientAutocomplete.suggestions(whileTyping: newIngredients, from: library.ingredientNames)
     }
@@ -27,6 +36,8 @@ struct MealEditorView: View {
         NavigationStack {
             Form {
                 Group {
+                    DraftAllergySection(check: allergies)
+
                     Section {
                         TextField("Name", text: $draft.name)
                         Stepper("Serves \(draft.servings)", value: $draft.servings, in: 1...50)
@@ -249,9 +260,16 @@ struct MealEditorView: View {
     }
 }
 
-#Preview {
+@MainActor @ViewBuilder
+private func mealEditorPreview() -> some View {
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
     MealEditorView(meal: LibraryMeal.sampleLibrary[0])
         .environment(library)
         .task { await library.load(members: Member.sampleFamily) }
 }
+
+#Preview { mealEditorPreview() }
+
+#Preview("Dark") { mealEditorPreview().preferredColorScheme(.dark) }
+
+#Preview("AX2") { mealEditorPreview().dynamicTypeSize(.accessibility2) }
