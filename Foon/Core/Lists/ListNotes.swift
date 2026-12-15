@@ -17,6 +17,17 @@ enum ListNotes {
         return String(cut)
     }
 
+    /// What a shopper can tell the family after "Couldn't find it" (#405). Short enough to read at a glance, and well inside
+    /// `limit` so it never pushes an allergy note out of the merged line.
+    static let familyNoteLimit = 120
+
+    /// What the shopper typed, as one line of at most `familyNoteLimit` characters; nil when there's nothing to say.
+    static func familyNote(_ typed: String) -> String? {
+        let oneLine = typed.split(whereSeparator: \.isNewline).joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return oneLine.isEmpty ? nil : String(oneLine.prefix(familyNoteLimit))
+    }
+
     /// Whether a line with this note already says what `note` would add.
     static func covers(_ existing: String?, _ note: String?) -> Bool {
         guard let note else { return true }

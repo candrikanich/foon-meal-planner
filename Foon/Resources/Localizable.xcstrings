@@ -650,6 +650,16 @@
         }
       }
     },
+    "%lld of %lld. It shows on the quick list, where everyone can see it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld. It shows on the quick list, where everyone can see it."
+          }
+        }
+      }
+    },
     "%lld requests waiting" : {
 
     },
@@ -856,6 +866,9 @@
 
     },
     "A note (optional)" : {
+
+    },
+    "A note for the family about %@" : {
 
     },
     "A parent agreed for the family. Foon now asks you too, for your own." : {
@@ -2973,6 +2986,9 @@
     "Let everyone help choose." : {
 
     },
+    "Let the family know" : {
+
+    },
     "Library" : {
 
     },
@@ -4027,6 +4043,9 @@
     "Save just the link" : {
 
     },
+    "Save note" : {
+
+    },
     "Save to library" : {
 
     },
@@ -4846,6 +4865,9 @@
 
     },
     "They lose access right away. Their ratings and history stay." : {
+
+    },
+    "They were out; got corn tortillas" : {
 
     },
     "They're an adult in the family now, so this doesn't apply." : {

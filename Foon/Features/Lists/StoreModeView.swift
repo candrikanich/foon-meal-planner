@@ -6,7 +6,7 @@ import UIKit
 
 /// Store mode: the whole trip by aisle in walking order (non-food last), big tap targets, checked items sink into
 /// the cart, and the screen stays awake. Everything works offline; a second shopper's check-offs arrive over
-/// Realtime when there's signal. "Couldn't find it" moves an item to the quick list for next time.
+/// Realtime when there's signal. "Couldn't find it" moves an item to the quick list for next time, and the row then offers a short note for the family.
 struct StoreModeView: View {
     @Environment(SyncService.self) private var sync: SyncService?
     @Environment(HouseholdStore.self) private var household
@@ -16,6 +16,8 @@ struct StoreModeView: View {
     /// The trip in progress, saved so closing store mode mid-trip keeps the cart and skipped items.
     @AppStorage private var savedTrip: String
     @State private var finished: ListBoard.Summary?
+    /// The set-aside row the shopper is writing a note to the family about (#405).
+    @State private var noting: ListEntry?
     /// The household's latest store run: what the family added during it is marked "Just added".
     let run: StoreRun?
 
@@ -73,7 +75,12 @@ struct StoreModeView: View {
                     if !board.nextTime.isEmpty {
                         Section {
                             ForEach(board.nextTime) { entry in
-                                ListEntryRow(entry: entry).opacity(0.6)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    ListEntryRow(entry: entry).opacity(0.6)
+                                    Button("Let the family know", systemImage: "bubble.left") { noting = entry }
+                                        .font(.foonCaption)
+                                        .buttonStyle(.borderless)
+                                }
                             }
                         } header: {
                             Text("For next time")
@@ -101,6 +108,11 @@ struct StoreModeView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Finish trip") { Task { await finish() } }
+                }
+            }
+            .sheet(item: $noting) { entry in
+                FamilyNoteSheet(itemName: entry.name) { note in
+                    Task { await sync?.addToList(itemID: entry.itemID, list: .quick, note: note) }
                 }
             }
             .alert(summaryTitle, isPresented: Binding(get: { finished != nil }, set: { if !$0 { finished = nil } })) {
