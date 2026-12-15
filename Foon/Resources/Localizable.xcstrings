@@ -898,6 +898,9 @@
     "About %lld min" : {
       "comment" : "Plan it hero: an estimated cook time"
     },
+    "About the food, never the cook." : {
+
+    },
     "About the food, not the cook. Only your family sees it." : {
 
     },
@@ -2713,6 +2716,9 @@
     },
     "How was dinner?" : {
       "comment" : "Reminder title"
+    },
+    "How were the dishes?" : {
+
     },
     "I can't cook after all" : {
 
