@@ -5,8 +5,9 @@ import Foundation
 struct PlanChange: Identifiable, Equatable, Sendable {
     /// Text on the server, so an entry this build doesn't know decodes with no kind, and isn't shown.
     enum Kind: String, Sendable {
-        case pick, doubled, freezer, away, follow, undo
+        case pick, doubled, freezer, away, follow, undo, move
         case undoDouble = "undo_double"
+        case undoMove = "undo_move"
     }
 
     struct Held: Equatable, Sendable {
@@ -91,7 +92,7 @@ enum PlanActivity {
     }
 
     /// Newest first, as read. Nights a single statement planned together are one entry, wherever the system's own moves fall
-    /// among them. At the fetch limit the oldest statement may be cut short, and a count of part of a Build would be false,
+    /// among them. A move, or the undo of one, writes a row for each of its two nights, and shows as one entry. At the fetch limit the oldest statement may be cut short, and a count of part of a Build would be false,
     /// so it's left off.
     static func entries(_ changes: [PlanChange], limit: Int = fetchLimit) -> [Entry] {
         var known = changes.filter { $0.kind != nil }
@@ -100,8 +101,8 @@ enum PlanActivity {
         }
         var entries: [Entry] = []
         for change in known {
-            if change.kind == .pick, let index = entries.firstIndex(where: {
-                $0.changes[0].kind == .pick && $0.changes[0].createdAt == change.createdAt
+            if let kind = change.kind, groups.contains(kind), let index = entries.firstIndex(where: {
+                $0.changes[0].kind == kind && $0.changes[0].createdAt == change.createdAt
                     && $0.changes[0].actorID == change.actorID
             }) {
                 entries[index].changes.append(change)
@@ -112,9 +113,37 @@ enum PlanActivity {
         return entries
     }
 
+    private static let groups: Set<PlanChange.Kind> = [.pick, .move, .undoMove]
+
     /// One night's changes, newest first, leaving out kinds this build doesn't know.
     static func changes(on nightID: UUID, in changes: [PlanChange]) -> [PlanChange] {
         changes.filter { $0.nightID == nightID && $0.kind != nil }
+    }
+
+    /// The other night's row of a move: same statement, same person. Nil when it isn't in what was read.
+    static func partner(of change: PlanChange, in changes: [PlanChange]) -> PlanChange? {
+        let others = changes.filter {
+            $0.kind == change.kind && $0.id != change.id && $0.createdAt == change.createdAt && $0.actorID == change.actorID
+        }
+        return others.count == 1 ? others[0] : nil
+    }
+
+    /// Whether to offer Undo on a move: both nights still hold what the pair says, each row is its night's newest, and
+    /// neither night is past, logged, away or tangled in a link. The server asks all of this again under a lock, and the
+    /// undo trades the two nights back as one.
+    static func canUndoMove(_ change: PlanChange, among changes: [PlanChange], nights: [WeekNight], logged: Set<UUID>,
+                            away: [AwayDates], today: CalendarDay, library: [LibraryMeal]) -> Bool {
+        guard change.kind == .move, let other = partner(of: change, in: changes) else { return false }
+        return [change, other].allSatisfy { row in
+            guard let night = nights.first(where: { $0.id == row.nightID }),
+                  changes.first(where: { $0.nightID == row.nightID && $0.kind != nil })?.id == row.id else { return false }
+            return row.after.mealID == night.mealID && row.after.quickPick == night.quickPick
+                && row.afterLocked == night.locked
+                && night.date >= today && !logged.contains(night.id)
+                && night.leftoversFrom == nil
+                && !night.readsAway(in: away, today: today)
+                && (row.before.mealID.map { id in library.contains { $0.id == id && $0.status.isInRotation } } ?? true)
+        }
     }
 
     /// Whether to offer Undo on a night's newest change: the server asks all of this again under a lock. Only if the night
@@ -164,8 +193,31 @@ enum PlanChangeText {
             return line(entry.changes[0], members: members, today: today, calendar: calendar)
         }
         let name = who(entry.changes[0].actorID, members: members)
+        if entry.changes[0].kind == .move || entry.changes[0].kind == .undoMove {
+            return pairLine(entry.changes[0], entry.changes[1], name: name, today: today, calendar: calendar)
+        }
         return String(localized: "\(name) planned \(entry.changes.count) nights",
                       comment: "Activity: a whole Build or Fill. The person's first name, then how many nights")
+    }
+
+    /// Both nights of a move: where a dish went when one night was left empty, and a trade when neither was.
+    private static func pairLine(_ first: PlanChange, _ second: PlanChange, name: String, today: CalendarDay,
+                                 calendar: Calendar) -> String {
+        let nights = [first, second].sorted { $0.nightDate < $1.nightDate }
+        let days = nights.map { day($0.nightDate, today: today, calendar: calendar) }
+        if first.kind == .undoMove {
+            return String(localized: "\(name) put \(days[0]) and \(days[1]) back",
+                          comment: "Activity: undoing a move. The person, then the two nights")
+        }
+        if let emptied = nights.first(where: { held($0.after) == nil }), let dish = held(emptied.before),
+           let target = nights.first(where: { $0.id != emptied.id }) {
+            let from = day(emptied.nightDate, today: today, calendar: calendar)
+            let to = day(target.nightDate, today: today, calendar: calendar)
+            return String(localized: "\(name) moved \(dish) from \(from) to \(to)",
+                          comment: "Activity: the person, the dish, the night it left, the night it went to")
+        }
+        return String(localized: "\(name) traded \(days[0]) and \(days[1])",
+                      comment: "Activity: two nights' dinners changed places. The person, then the two nights")
     }
 
     static func line(_ change: PlanChange, members: [Member], today: CalendarDay, calendar: Calendar) -> String {
@@ -193,6 +245,17 @@ enum PlanChangeText {
             guard let after else { return String(localized: "Foon cleared \(night) when \(linked)'s dinner changed") }
             return String(localized: "Foon put \(night) back to \(after) when \(linked)'s dinner changed",
                           comment: "Activity: a leftovers night going back. The night, what it holds now, the doubled night")
+        case .move:
+            guard let after else {
+                return held(change.before).map { String(localized: "\(name) moved \($0) off \(night)") }
+                    ?? String(localized: "\(name) moved a dinner on \(night)")
+            }
+            return String(localized: "\(name) moved \(after) to \(night)",
+                          comment: "Activity: the person, the dish, the night it went to")
+        case .undoMove:
+            guard let after else { return String(localized: "\(name) put \(night) back to empty") }
+            return String(localized: "\(name) put \(after) back on \(night)",
+                          comment: "Activity: undoing a move. The person, the dish, the night")
         case .undo:
             guard let after else { return String(localized: "\(name) undid the last change to \(night), so it's empty again") }
             return String(localized: "\(name) undid the last change to \(night), back to \(after)",
@@ -206,6 +269,13 @@ enum PlanChangeText {
             return String(localized: "\(name) swapped \(night) to \(after)",
                           comment: "Activity: the person, the night, what it holds now, as in Dad swapped Tuesday to Tacos")
         }
+    }
+
+    /// The button on a night's detail after a move: both nights go back.
+    static func undoMoveTitle(_ change: PlanChange, _ other: PlanChange, today: CalendarDay, calendar: Calendar) -> String {
+        let days = [change, other].map(\.nightDate).sorted().map { day($0, today: today, calendar: calendar) }
+        return String(localized: "Undo: put \(days[0]) and \(days[1]) back",
+                      comment: "Button on a night's detail after a dish was moved, with the two nights it goes back between")
     }
 
     /// The button on a night's detail.
