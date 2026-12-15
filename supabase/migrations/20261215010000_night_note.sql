@@ -26,7 +26,9 @@ alter table public.plan_changes
   add column before_note text check (before_note is null or char_length(before_note) <= 120),
   add column after_note text check (after_note is null or char_length(after_note) <= 120),
   -- Who wrote the words in before_note. No key: the id is only there to find and clear them, and it's cleared with them.
-  add column before_note_by uuid;
+  add column before_note_by uuid,
+  -- And who wrote the words in after_note, which isn't the actor when an undo puts someone else's words back.
+  add column after_note_by uuid;
 
 alter table public.plan_changes drop constraint plan_changes_kind_check;
 alter table public.plan_changes add constraint plan_changes_kind_check
@@ -76,11 +78,11 @@ begin
   end if;
   insert into public.plan_changes (household_id, night_id, actor_member_id, kind, before_meal_id, before_quick_pick,
                                    before_locked, after_meal_id, after_quick_pick, after_locked, restorable,
-                                   before_note, after_note, before_note_by)
+                                   before_note, after_note, before_note_by, after_note_by)
   values (new.household_id, new.id, public.my_member_id(new.household_id),
           case when current_setting('foon.plan_change_source', true) = 'note_undo' then 'note_undo' else 'note' end,
           new.meal_id, new.quick_pick, new.locked, new.meal_id, new.quick_pick, new.locked, false, old.note, new.note,
-          old.note_by);
+          old.note_by, new.note_by);
   return null;
 exception when others then
   raise warning 'note change not logged for night %: %', new.id, sqlerrm;
@@ -147,6 +149,7 @@ begin
     update public.plan_nights set note = null, note_by = null where note_by = target;
     perform set_config('foon.plan_change_source', '', true);
     update public.plan_changes set before_note = null, before_note_by = null where before_note_by = target;
+    update public.plan_changes set after_note = null, after_note_by = null where after_note_by = target;
     update public.plan_changes set after_note = null, before_note = null where actor_member_id = target and kind in ('note', 'note_undo');
   else
     update public.plan_nights set note_by = null where note_by = target;

@@ -2,7 +2,7 @@
 -- paths: a parent deletes everything about them, consent is withdrawn and the retention job erases their own data, and a
 -- removed kid is anonymized. An adult's note stays. Nobody's erased words are written to the log as a change.
 begin;
-select plan(22);
+select plan(27);
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true),
@@ -50,12 +50,24 @@ select pg_temp.as_user('e0000000-0000-0000-0000-00000000000e');
 select public.set_night_note('00000000-0000-0000-0000-0000000000d3', 'Lee: practice till 6');
 select pg_temp.as_user('f0000000-0000-0000-0000-00000000000f');
 select public.set_night_note('00000000-0000-0000-0000-0000000000d4', 'Max: friend over');
+-- d6: Kim's note, Dee replaced it, and Ann undid that: Kim's words are back, and the entry's actor is Ann.
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+select public.set_night_note('00000000-0000-0000-0000-0000000000d6', 'Kim: bring a dish');
+select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
+select public.set_night_note('00000000-0000-0000-0000-0000000000d6', 'Dee: nothing needed');
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+select public.undo_night_note((select max(id) from public.plan_changes where night_id = '00000000-0000-0000-0000-0000000000d6' and kind = 'note'));
 reset role;
 
 select is((select note_by from public.plan_nights where id = '00000000-0000-0000-0000-0000000000d0'), '00000000-0000-0000-0000-0000000000a3'::uuid, 'the night remembers who wrote its note');
 select is((select before_note_by from public.plan_changes where night_id = '00000000-0000-0000-0000-0000000000d1' and after_note = 'Dee: pasta is fine'),
   '00000000-0000-0000-0000-0000000000a3'::uuid, 'and the log, who wrote the words a change replaced');
 select is((select note_by from public.plan_nights where id = '00000000-0000-0000-0000-0000000000d1'), '00000000-0000-0000-0000-0000000000a2'::uuid, 'a replaced note is the new writer''s');
+
+select is((select after_note_by from public.plan_changes where night_id = '00000000-0000-0000-0000-0000000000d6' and kind = 'note_undo'),
+  '00000000-0000-0000-0000-0000000000a3'::uuid, 'an undo that puts Kim''s words back says whose they are, though Ann made the entry');
+select is((select actor_member_id from public.plan_changes where night_id = '00000000-0000-0000-0000-0000000000d6' and kind = 'note_undo'),
+  '00000000-0000-0000-0000-0000000000a1'::uuid, 'and the actor is Ann');
 
 -- A parent deletes everything about Kim ---------------------------------------------------------------------------------------
 select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
@@ -71,6 +83,9 @@ select is((select count(*)::int from public.plan_changes where night_id = '00000
   'Dee''s entry stays as history, without Kim''s words');
 select is((select count(*)::int from public.plan_changes where night_id = '00000000-0000-0000-0000-0000000000d0' and after_note is null and before_note is null
   and kind = 'note'), 0, 'nothing logs the erasure as someone changing the note');
+select is(pg_temp.note('00000000-0000-0000-0000-0000000000d6'), null, 'a note an adult''s undo put back is theirs too, and goes');
+select is(pg_temp.words_in_log('Kim: bring a dish'), 0, 'and the entry that restored it holds none of their words');
+select is((select count(*)::int from public.plan_changes where after_note_by = '00000000-0000-0000-0000-0000000000a3'), 0, 'nor does the log point at them');
 select is((select count(*)::int from public.plan_nights where note_by = '00000000-0000-0000-0000-0000000000a3'), 0, 'no night points at them');
 select is((select count(*)::int from public.plan_changes where before_note_by = '00000000-0000-0000-0000-0000000000a3'), 0, 'nor does the log');
 
