@@ -23,6 +23,20 @@ enum NightBadges {
         return AllergyCheck(note: FreezerStash.allergyUnknownNote(for: nil, isLoading: lookup.isWaiting))
     }
 
+    /// A planned night's flags, as its day card works them out: its dish, or the one its leftovers are from. Nothing for a
+    /// night with neither, like takeout. For anywhere else that names the night's dinner, like the check-in card.
+    static func allergyCheck(for night: WeekNight, nights: [WeekNight], library: [LibraryMeal],
+                             allergies: [MemberAllergies], lookup: LibraryLookup) -> AllergyCheck {
+        let dish = night.mealID.flatMap { id in library.first { $0.id == id } }
+            ?? DoubleIt.leftoversDish(on: night, nights: nights, library: library)
+        guard dish != nil || night.mealID != nil
+                || DoubleIt.missingLeftoversMeal(on: night, nights: nights, library: library) != nil else {
+            return AllergyCheck()
+        }
+        return allergyCheck(dish: dish, library: library, allergies: allergies, home: night.allergyHome(allergies),
+                            lookup: lookup)
+    }
+
     /// A starter dish offered in Swap's search, for whoever's home that night.
     static func allergyCheck(catalog dish: CatalogDish, allergies: [MemberAllergies], home: Set<UUID>) -> AllergyCheck {
         AllergyMatcher.check(catalog: dish, members: allergies.filter { home.contains($0.memberID) })

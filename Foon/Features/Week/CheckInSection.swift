@@ -6,6 +6,7 @@ struct CheckInSection: View {
     @Environment(DinnerStore.self) private var dinner
     @Environment(HouseholdStore.self) private var household
     @Environment(WeekStore.self) private var week
+    @Environment(LibraryStore.self) private var library
     @Environment(ReminderStore.self) private var reminders: ReminderStore?
 
     /// The week's, since that's what a change on this phone updates.
@@ -39,6 +40,9 @@ struct CheckInSection: View {
             if let preview = preview(night) {
                 Text(preview).font(.foonBody).foregroundStyle(.secondary)
             }
+            // The same flags as tonight's card, up front: whoever answers sees them without a tap.
+            AllergyChips(check: NightBadges.allergyCheck(for: night, nights: nights, library: library.meals,
+                                                         allergies: library.allergies, lookup: library.lookup))
             HStack {
                 Button { answer(night, me: me, home: true) } label: {
                     Text("Home", comment: "Check-in answer").frame(maxWidth: .infinity)
@@ -158,7 +162,11 @@ struct CheckInNewsSection: View {
     }
 }
 
-#Preview("Asking") {
+#Preview("Asking, dark, largest text") {
+    checkInPreview().preferredColorScheme(.dark).dynamicTypeSize(.accessibility2)
+}
+
+@MainActor private func checkInPreview() -> some View {
     let household = HouseholdStore.preview()
     let dinner = DinnerStore(householdID: Household.sample.id, client: .preview)
     return CheckInSection()
@@ -167,8 +175,13 @@ struct CheckInNewsSection: View {
         .environment(household)
         .environment(dinner)
         .environment(WeekStore(householdID: Household.sample.id, client: .preview()))
+        .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
         .task {
             await household.load()
             await dinner.load(settings: HouseholdSettings())
         }
+}
+
+#Preview("Asking") {
+    checkInPreview()
 }

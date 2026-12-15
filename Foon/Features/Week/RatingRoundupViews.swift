@@ -19,6 +19,12 @@ struct RatingRoundupSheet: View {
                     if let prompts {
                         if prompts.isEmpty {
                             Label("All rated. Thanks!", systemImage: "checkmark.circle.fill").foregroundStyle(Palette.herb)
+                        } else {
+                            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                                Text("How were the dishes?").font(.foonHeadline).foregroundStyle(Palette.ink)
+                                Text("About the food, never the cook.").font(.foonCaption).foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
                         }
                         ForEach(prompts) { prompt in
                             Section(dayTitle(prompt.night.date)) {
@@ -56,20 +62,26 @@ struct RatingRoundupSheet: View {
     private func row(_ prompt: DinnerPrompts.Prompt) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Text(prompt.dishName ?? String(localized: "Dinner")).font(.foonHeadline)
-            HStack(spacing: Spacing.s) {
-                ForEach(ReactionKind.allCases, id: \.self) { kind in
-                    Button {
-                        Task { await rate(prompt, kind) }
-                    } label: {
-                        Label(kind.title, systemImage: kind.systemImage).labelStyle(.iconOnly).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.pill(.tinted))
-                    .disabled(dinner.saving.contains(prompt.night.id))
-                    .accessibilityLabel(kind.title)
-                }
+            // All four, named, so nobody has to guess what an icon means. Stacked when the names don't fit in a row.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.s) { reactions(prompt) }
+                VStack(alignment: .leading, spacing: Spacing.s) { reactions(prompt) }
             }
         }
         .padding(.vertical, Spacing.xs)
+    }
+
+    @ViewBuilder
+    private func reactions(_ prompt: DinnerPrompts.Prompt) -> some View {
+        ForEach(ReactionKind.allCases, id: \.self) { kind in
+            Button {
+                Task { await rate(prompt, kind) }
+            } label: {
+                Label(kind.title, systemImage: kind.systemImage).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.pill(.tinted))
+            .disabled(dinner.saving.contains(prompt.night.id))
+        }
     }
 
     private func load() async {
@@ -129,8 +141,20 @@ struct RatingsBackCard: View {
 }
 
 #Preview("Roundup") {
+    roundupPreview()
+}
+
+#Preview("Roundup, dark") {
+    roundupPreview().preferredColorScheme(.dark)
+}
+
+#Preview("Roundup, largest text") {
+    roundupPreview().dynamicTypeSize(.accessibility2)
+}
+
+@MainActor private func roundupPreview() -> some View {
     let store = HouseholdStore.preview()
-    RatingRoundupSheet(week: CalendarDay(year: 2026, month: 11, day: 1))
+    return RatingRoundupSheet(week: CalendarDay(year: 2026, month: 11, day: 1))
         .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
         .environment(store)
         .task { await store.load() }
