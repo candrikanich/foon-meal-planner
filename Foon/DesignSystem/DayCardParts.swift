@@ -99,6 +99,17 @@ extension DayCard {
         }
     }
 
+    /// The family's note on the night, under the dish: context that used to live in texts to the planner (#406).
+    @ViewBuilder
+    func noteLine(font: Font) -> some View {
+        if let note = model.note {
+            Label(note, systemImage: "note.text")
+                .font(font)
+                .foregroundStyle(Palette.ink)
+                .accessibilityLabel(NightNote.spoken(note))
+        }
+    }
+
     func servingNoteLines(font: Font) -> some View {
         ForEach(model.servingNotes, id: \.self) { note in
             Label(note, systemImage: "fork.knife")

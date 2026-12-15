@@ -25,6 +25,7 @@ extension DayCard {
                 rowTrailingActions
             }
             rowDetails
+            noteLine(font: .foonCaption)
             if let away = DayCardText.awayLine(model.attendance) {
                 Text(away).font(.foonCaption).foregroundStyle(.secondary)
             }

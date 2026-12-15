@@ -87,11 +87,33 @@
         }
       }
     },
+    "%@ added a note to %@: %@" : {
+      "comment" : "Activity: the person, the night, and the note's words",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ added a note to %2$@: %3$@"
+          }
+        }
+      }
+    },
     "%@ and anything else planned for those nights come off, locked nights included, and don't come back if you change your mind." : {
 
     },
     "%@ can't be planned any more. Use Swap to pick something else." : {
 
+    },
+    "%@ changed the note on %@ to: %@" : {
+      "comment" : "Activity: the person, the night, and the note's new words",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ changed the note on %2$@ to: %3$@"
+          }
+        }
+      }
     },
     "%@ cleared %@" : {
       "localizations" : {
@@ -260,6 +282,17 @@
         }
       }
     },
+    "%@ removed the note from %@" : {
+      "comment" : "Activity: the person, then the night, as in Dad removed the note from Tuesday",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ removed the note from %2$@"
+          }
+        }
+      }
+    },
     "%@ said no in the email. %@ can't be invited." : {
       "localizations" : {
         "en" : {
@@ -341,6 +374,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ undid the last change to %2$@, so it's empty again"
+          }
+        }
+      }
+    },
+    "%@ undid the note on %@" : {
+      "comment" : "Activity: the person, then the night, as in Dad undid the note on Tuesday",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ undid the note on %2$@"
           }
         }
       }
@@ -504,6 +548,9 @@
           }
         }
       }
+    },
+    "%lld characters left" : {
+
     },
     "%lld days ago" : {
       "comment" : "Freezer stash: how long ago"
@@ -858,6 +905,9 @@
     "A note (optional)" : {
 
     },
+    "A note can be up to %lld characters." : {
+
+    },
     "A parent agreed for the family. Foon now asks you too, for your own." : {
 
     },
@@ -946,6 +996,9 @@
 
     },
     "Add a household name and your first name." : {
+
+    },
+    "Add a note" : {
 
     },
     "Add a prep step" : {
@@ -1348,6 +1401,9 @@
       "comment" : "Weekly list note on an item that is the allergen itself (eggs), then who"
     },
     "Can't undo that one. Swap it instead." : {
+
+    },
+    "Can't undo that one. Write the note again instead." : {
 
     },
     "Cancel" : {
@@ -1879,6 +1935,9 @@
     "Dinner at" : {
 
     },
+    "Dinner at Grandma's" : {
+
+    },
     "Dinner jobs" : {
 
     },
@@ -2000,6 +2059,9 @@
     },
     "Edit %@" : {
       "comment" : "Member editor title: first name"
+    },
+    "Edit note" : {
+
     },
     "Edit the note" : {
 
@@ -2938,6 +3000,9 @@
     "Leave it empty" : {
 
     },
+    "Leave the family a short note on this night" : {
+
+    },
     "Leave those nights out of the plan." : {
 
     },
@@ -3422,6 +3487,9 @@
     "Note or brand" : {
 
     },
+    "Note: %@" : {
+      "comment" : "VoiceOver: a note the family left on a night, after the word Note"
+    },
     "Notes need 200 characters or fewer." : {
 
     },
@@ -3853,6 +3921,9 @@
     "Puts staples back in stock" : {
 
     },
+    "Puts the note back to what it said before" : {
+
+    },
     "Puts things on your family's quick list." : {
 
     },
@@ -3955,6 +4026,9 @@
     "Remove my allergies" : {
 
     },
+    "Remove note" : {
+
+    },
     "Remove this tradition" : {
 
     },
@@ -4025,6 +4099,9 @@
 
     },
     "Save just the link" : {
+
+    },
+    "Save note" : {
 
     },
     "Save to library" : {
@@ -4540,6 +4617,9 @@
     "Takes it out of the cart" : {
 
     },
+    "Takes the note off this night. It shows in Recent changes with an undo." : {
+
+    },
     "Takes them off as the cook for this dinner" : {
 
     },
@@ -4696,6 +4776,12 @@
 
     },
     "That night's a quick pick now, so there's nothing to cook." : {
+
+    },
+    "That night's over, so its note can't change." : {
+
+    },
+    "That note has changed since. Here's the latest." : {
 
     },
     "That recipe has no ingredients Foon could read. Add them when you can." : {
@@ -5161,7 +5247,13 @@
     "Undo: back to %@" : {
       "comment" : "Button on a night's detail, with the dish it held before"
     },
+    "Undo: back to the earlier note" : {
+
+    },
     "Undo: leave it empty" : {
+
+    },
+    "Undo: remove the note" : {
 
     },
     "Unlock" : {
@@ -5180,6 +5272,9 @@
 
     },
     "Until then you can still see everything and export or delete your data." : {
+
+    },
+    "Up to %lld characters" : {
 
     },
     "Up to %lld characters." : {
