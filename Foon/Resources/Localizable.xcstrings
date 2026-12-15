@@ -484,7 +484,7 @@
       }
     },
     "%@: %@" : {
-      "comment" : "A dinner job and whose turn it is\nTradition row: its name, then the meal",
+      "comment" : "A dinner job and whose turn it is\nFood rules: a person's allergies, as in Nora: Milk and Eggs\nTradition row: its name, then the meal",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -805,6 +805,9 @@
     "A dish" : {
       "comment" : "Leftovers whose dish name couldn't be read\nPoll option whose name couldn't be read"
     },
+    "A familiar rhythm for a busy week." : {
+
+    },
     "A family favorite" : {
       "comment" : "Reason chip"
     },
@@ -1094,6 +1097,9 @@
 
     },
     "Allergies may be out of date. Pull down to try again." : {
+
+    },
+    "Allergies, always flagged" : {
 
     },
     "Allergy alerts" : {
@@ -1400,6 +1406,9 @@
           }
         }
       }
+    },
+    "Checking allergies…" : {
+
     },
     "Checks them off the lists" : {
 
@@ -2322,6 +2331,9 @@
     "Foon flags dishes with your family's allergies. It's a helper, not a guarantee: still check labels." : {
 
     },
+    "Foon flags these on every dish, whatever the rules below. Change them from each person's profile." : {
+
+    },
     "Foon goes by names and ingredients, so it can be wrong either way. Tap one to plan it anyway, or search your meals for the rest." : {
 
     },
@@ -2900,6 +2912,9 @@
     "Leave it empty" : {
 
     },
+    "Leave those nights out of the plan." : {
+
+    },
     "Leftover %@ from %@ · %lld days old" : {
       "comment" : "Tonight rescue: leftovers: the dish, the day it was cooked, and how many days ago",
       "localizations" : {
@@ -3317,6 +3332,9 @@
     },
     "Nobody cooks or cleans up" : {
       "comment" : "Tonight rescue: why Eat out"
+    },
+    "Nobody in the family has allergies on file." : {
+
     },
     "Nobody voted." : {
       "comment" : "Tonight poll closed with no votes"
@@ -3953,6 +3971,9 @@
     "Rhythm and planning mix" : {
 
     },
+    "Rules for suggestions, not for people." : {
+
+    },
     "Rushed" : {
 
     },
@@ -4239,6 +4260,9 @@
     "Slow cooker" : {
       "comment" : "Kitchen equipment"
     },
+    "Small jobs, shared fairly." : {
+
+    },
     "Snacks" : {
 
     },
@@ -4434,6 +4458,9 @@
       "comment" : "Prep reminder action"
     },
     "Swipe an item for “Got it” or “Remove”." : {
+
+    },
+    "Switch" : {
 
     },
     "Switch schedules" : {
@@ -5635,6 +5662,9 @@
 
     },
     "Your saved meals" : {
+
+    },
+    "Your schedules" : {
 
     },
     "Your sign-in has ended. Sign in again, then try again." : {

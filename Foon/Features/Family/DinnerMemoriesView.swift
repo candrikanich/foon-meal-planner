@@ -58,10 +58,17 @@ struct DinnerMemoriesView: View {
             .buttonStyle(.pill(.prominent, fullWidth: true))
         } else {
             switchCard
-            ForEach(store.dinners) { dinner in
-                MemoryDinnerCard(dinner: dinner, today: today, calendar: settings.dayCalendar, source: store.source) {
-                    opened = OpenedPhoto(id: $0, label: DinnerMemories.photoLabel(for: dinner.night,
-                                                                                 calendar: settings.dayCalendar))
+            ForEach(DinnerMemories.months(store.dinners, today: today, calendar: settings.dayCalendar)) { month in
+                Text(month.title)
+                    .font(.foonHeadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(month.dinners) { dinner in
+                    MemoryDinnerCard(dinner: dinner, today: today, calendar: settings.dayCalendar,
+                                     source: store.source) {
+                        opened = OpenedPhoto(id: $0, label: DinnerMemories.photoLabel(for: dinner.night,
+                                                                                     calendar: settings.dayCalendar))
+                    }
                 }
             }
             footer
@@ -249,6 +256,12 @@ private struct OpenedPhotoView: View {
 
 #Preview("Not on yet") {
     DinnerMemoriesPreview(on: false)
+}
+
+#Preview("Dark, largest text") {
+    DinnerMemoriesPreview(on: true)
+        .preferredColorScheme(.dark)
+        .dynamicTypeSize(.accessibility2)
 }
 
 #Preview("Access refused") {

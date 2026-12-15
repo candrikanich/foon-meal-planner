@@ -48,6 +48,11 @@ struct AwayDatesView: View {
                     Button("Add away dates", systemImage: "airplane") { confirmingAdd = true }
                         .tint(Palette.paprika)
                         .disabled(isSaving)
+                } header: {
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("Leave those nights out of the plan.")
+                        Text("Add away dates")
+                    }
                 } footer: {
                     Text("Foon won't plan dinners for those nights, add them to the list, or send reminders about them. Everyone shows as out, and you'll see Away on This Week.")
                 }
@@ -106,4 +111,13 @@ struct AwayDatesView: View {
     NavigationStack { AwayDatesView() }
         .environment(store)
         .task { await store.load() }
+}
+
+#Preview("Dark, largest text") {
+    let store = HouseholdStore.preview()
+    NavigationStack { AwayDatesView() }
+        .environment(store)
+        .task { await store.load() }
+        .preferredColorScheme(.dark)
+        .dynamicTypeSize(.accessibility2)
 }

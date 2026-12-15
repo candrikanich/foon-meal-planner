@@ -4,6 +4,9 @@ import SwiftUI
 /// picks one. Planners only; each toggle changes only itself on the server, so two planners can't undo each other.
 struct DinnerJobsView: View {
     @Environment(HouseholdStore.self) private var store
+    /// For tonight's turns, read the way This Week works them out. Without a week there's no Tonight to show.
+    @Environment(WeekStore.self) private var week: WeekStore?
+    @Environment(DinnerStore.self) private var dinner: DinnerStore?
     @State private var isSaving = false
 
     private var settings: DinnerJobSettings { store.household?.planningSettings.dinnerJobs ?? DinnerJobSettings() }
@@ -12,6 +15,8 @@ struct DinnerJobsView: View {
     var body: some View {
         Form {
             Group {
+                tonightSection
+
                 Section {
                     ForEach(DinnerJob.allCases, id: \.self) { job in
                         Toggle(job.title, isOn: Binding(
@@ -20,7 +25,10 @@ struct DinnerJobsView: View {
                         ))
                     }
                 } header: {
-                    Text("Which jobs")
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("Small jobs, shared fairly.")
+                        Text("Which jobs")
+                    }
                 } footer: {
                     Text("Foon takes turns among whoever's home each night, and whoever's cooking gets the night off. Nobody checks anything off, and Foon doesn't keep score.")
                 }
@@ -56,6 +64,30 @@ struct DinnerJobsView: View {
         .onAppear { store.clearError() }
     }
 
+    /// Who has which job tonight: nothing stored, so it's the same answer This Week gives.
+    @ViewBuilder private var tonightSection: some View {
+        if let week, let tonight = week.week?.nights.first(where: { $0.date == week.todayDay }) {
+            let household = store.household?.planningSettings ?? HouseholdSettings()
+            let members = store.visibleMembers
+            let lines = DinnerJobs.lines(
+                for: tonight,
+                in: DinnerJobs.forWeek(nights: week.week?.nights ?? [], settings: settings, members: members,
+                                       claims: dinner?.claims ?? [], away: household.awayDates, today: week.todayDay),
+                members: members, today: week.todayDay)
+            if !lines.isEmpty {
+                Section {
+                    ForEach(lines, id: \.self) { line in
+                        LabeledContent(line.title, value: line.firstName)
+                    }
+                } header: {
+                    Text("Tonight")
+                } footer: {
+                    Text("Can't do it tonight? Just trade. Foon doesn't keep score.")
+                }
+            }
+        }
+    }
+
     private func save(_ write: @escaping @MainActor () async -> Bool) {
         isSaving = true
         Task {
@@ -73,6 +105,18 @@ struct DinnerJobsView: View {
 }
 
 #Preview("Two jobs") {
+    dinnerJobsPreview()
+}
+
+#Preview("Dark") {
+    dinnerJobsPreview().preferredColorScheme(.dark)
+}
+
+#Preview("Largest text") {
+    dinnerJobsPreview().dynamicTypeSize(.accessibility2)
+}
+
+@MainActor private func dinnerJobsPreview() -> some View {
     var settings = HouseholdSettings()
     settings.dinnerJobs = DinnerJobSettings(jobs: [.setTable, .dishes], leftOut: [Member.sampleFamily[2].id])
     var household = Household.sample

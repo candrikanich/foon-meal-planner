@@ -26,6 +26,11 @@ struct AttendanceTemplatesView: View {
                     ForEach(store.attendanceTemplates) { template in
                         row(template)
                     }
+                } header: {
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("A familiar rhythm for a busy week.")
+                        Text("Your schedules")
+                    }
                 } footer: {
                     Text("Switching changes the usual nights for weeks you start from now on. Weeks already started stay as they are.")
                 }
@@ -120,8 +125,17 @@ struct AttendanceTemplatesView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
+                    // Says what a tap does, so a row isn't only a name to guess at.
                     if inUse {
-                        Image(systemName: "checkmark").foregroundStyle(Palette.herb).accessibilityHidden(true)
+                        Label("In use", systemImage: "checkmark")
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.herb)
+                            .accessibilityHidden(true)
+                    } else {
+                        Text("Switch")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Palette.paprika)
+                            .accessibilityHidden(true)
                     }
                 }
                 .contentShape(Rectangle())
@@ -140,8 +154,20 @@ struct AttendanceTemplatesView: View {
 }
 
 #Preview("Parent") {
+    templatesPreview()
+}
+
+#Preview("Dark") {
+    templatesPreview().preferredColorScheme(.dark)
+}
+
+#Preview("Largest text") {
+    templatesPreview().dynamicTypeSize(.accessibility2)
+}
+
+@MainActor private func templatesPreview() -> some View {
     let store = HouseholdStore.preview()
-    NavigationStack { AttendanceTemplatesView() }
+    return NavigationStack { AttendanceTemplatesView() }
         .environment(store)
         .task { await store.load() }
 }
