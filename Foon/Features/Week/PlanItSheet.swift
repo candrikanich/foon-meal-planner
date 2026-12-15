@@ -45,6 +45,17 @@ enum PlanIt {
                                  home: night.allergyHome(allergies), lookup: lookup)
     }
 
+    /// The hero's line under the dish: who makes it ("From Nora", the frame's words) and how long it takes.
+    static func heroDetail(madeBy: String?, minutes: (minutes: Int, isEstimate: Bool)?) -> String? {
+        let time = minutes.map { time in
+            time.isEstimate ? String(localized: "About \(time.minutes) min", comment: "Plan it hero: an estimated cook time")
+                            : String(localized: "\(time.minutes) min", comment: "Plan it hero: the dish's cook time")
+        }
+        let cook = madeBy.map { String(localized: "From \($0)", comment: "Plan it hero: who makes the dish, e.g. From Nora") }
+        let parts = [cook, time].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     /// What a night holds now, so picking it says what gets replaced.
     static func currentPick(_ night: WeekNight) -> String {
         if let name = night.mealName { return name }
@@ -148,6 +159,7 @@ struct PlanItSheet: View {
     private func nights(_ choices: [WeekNight]) -> some View {
         List {
             Group {
+                Section { hero }
                 Section {
                     ForEach(choices) { night in
                         Button { plan(on: night) } label: { row(night) }
@@ -172,6 +184,19 @@ struct PlanItSheet: View {
         .foonGrouped()
         // The note on a night that couldn't check says to pull down.
         .refreshable { await loadLibrary() }
+    }
+
+    /// The dish being planned, as the frame's card. Allergy flags stay on each night below: who's home differs by night.
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(meal.name).font(.foonTitle).foregroundStyle(Palette.ink)
+            if let detail = PlanIt.heroDetail(madeBy: library?.member(meal.madeByMemberID)?.firstName,
+                                              minutes: StartCooking.minutes(for: meal)) {
+                Text(detail).font(.foonBody).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, Spacing.xs)
+        .accessibilityElement(children: .combine)
     }
 
     private func row(_ night: WeekNight) -> some View {
@@ -220,7 +245,8 @@ struct PlanItSheet: View {
     }
 }
 
-#Preview {
+@MainActor @ViewBuilder
+private func planItPreview() -> some View {
     let household = HouseholdStore.preview()
     let week = WeekStore(householdID: Household.sample.id, client: .preview(started: true))
     PlanItSheet(meal: LibraryMeal.sampleLibrary[0])
@@ -232,3 +258,7 @@ struct PlanItSheet: View {
             await week.load(settings: HouseholdSettings())
         }
 }
+
+#Preview { planItPreview() }
+#Preview("Dark") { planItPreview().preferredColorScheme(.dark) }
+#Preview("AX2") { planItPreview().dynamicTypeSize(.accessibility2) }

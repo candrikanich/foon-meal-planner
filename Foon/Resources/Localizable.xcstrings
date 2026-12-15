@@ -539,7 +539,7 @@
 
     },
     "%lld min" : {
-      "comment" : "Tonight rescue: how long there is to get dinner on the table\nTonight rescue: the dish's own time to dinner"
+      "comment" : "Plan it hero: the dish's cook time\nTonight rescue: how long there is to get dinner on the table\nTonight rescue: the dish's own time to dinner"
     },
     "%lld minutes" : {
       "comment" : "How long a tonight poll runs"
@@ -598,6 +598,27 @@
         }
       }
     },
+    "%lld of %lld chosen." : {
+      "comment" : "Vote on dinner: dishes ticked so far, e.g. 3 of 6 chosen.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld chosen."
+          }
+        }
+      }
+    },
+    "%lld of %lld chosen. That's the most a vote can have." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld chosen. That's the most a vote can have."
+          }
+        }
+      }
+    },
     "%lld of %lld dinners were someone else's idea" : {
       "comment" : "Family stats: dishes asked for by someone other than a planner",
       "localizations" : {
@@ -605,6 +626,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld dinners were someone else's idea"
+          }
+        }
+      }
+    },
+    "%lld of %lld in the cart" : {
+      "comment" : "Store mode progress, e.g. 2 of 6 in the cart",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld in the cart"
           }
         }
       }
@@ -823,6 +855,9 @@
     },
     "About %@ of planning saved" : {
       "comment" : "Family stats: estimated planning time saved; the argument is a duration like \"1 hour, 30 minutes\""
+    },
+    "About %lld min" : {
+      "comment" : "Plan it hero: an estimated cook time"
     },
     "About the food, not the cook. Only your family sees it." : {
 
@@ -1128,6 +1163,9 @@
 
     },
     "Ask the family" : {
+
+    },
+    "Ask the family starts a quick vote with these ideas and Takeout." : {
 
     },
     "Ask who's home at" : {
@@ -2391,7 +2429,7 @@
 
     },
     "From %@" : {
-
+      "comment" : "Plan it hero: who makes the dish, e.g. From Nora"
     },
     "From %@'s %@" : {
       "comment" : "Day card, on a leftovers night: the weekday and dish they're from",
@@ -2810,6 +2848,9 @@
     },
     "Leftovers night" : {
       "comment" : "Reason chip"
+    },
+    "Let everyone help choose." : {
+
     },
     "Library" : {
 
@@ -3557,6 +3598,9 @@
     "Pick an item" : {
 
     },
+    "Pick at least %lld to start." : {
+
+    },
     "Pick for me" : {
 
     },
@@ -3774,6 +3818,9 @@
     },
     "Replaces what's planned" : {
 
+    },
+    "Replacing %@" : {
+      "comment" : "Swap sheet lead-in: what's planned now, e.g. Replacing Tacos"
     },
     "Request a Dinner" : {
 
@@ -4225,9 +4272,6 @@
 
     },
     "Starts a quick vote on what's for dinner" : {
-
-    },
-    "Starts a quick vote with these ideas and Takeout." : {
 
     },
     "Starts a timer; an alert goes off when it's done, even with the phone locked" : {

@@ -61,6 +61,22 @@ struct StartPollSheet: View {
                     if let message = polls?.errorMessage {
                         Text(message).font(.foonBody).foregroundStyle(.red)
                     }
+                    Section {
+                        Picker("Voting closes in", selection: $minutes) {
+                            ForEach(PollRules.durations, id: \.self) { minutes in
+                                Text("\(minutes) minutes", comment: "How long a tonight poll runs").tag(minutes)
+                            }
+                        }
+                    } header: {
+                        Text("Let everyone help choose.")
+                    } footer: {
+                        Text("Whoever's home tonight can vote. No vote counts as abstaining. A planner makes the winner tonight's dinner.")
+                    }
+                    Section {
+                        Text(PollRules.chosenText(chosen.count))
+                            .font(.foonHeadline)
+                            .foregroundStyle(Palette.ink)
+                    }
                     if !freezerOffers.isEmpty {
                         Section("From the freezer") {
                             ForEach(freezerOffers, id: \.item.id) { offer in
@@ -84,15 +100,6 @@ struct StartPollSheet: View {
                             row(.quickPick(pick), title: DayCardText.quickPickLabel(pick), allergies: AllergyCheck())
                         }
                     }
-                    Section {
-                        Picker("Voting closes in", selection: $minutes) {
-                            ForEach(PollRules.durations, id: \.self) { minutes in
-                                Text("\(minutes) minutes", comment: "How long a tonight poll runs").tag(minutes)
-                            }
-                        }
-                    } footer: {
-                        Text("Whoever's home tonight can vote. No vote counts as abstaining. A planner makes the winner tonight's dinner.")
-                    }
                 }
                 .foonRows()
             }
@@ -107,7 +114,7 @@ struct StartPollSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") { Task { await start() } }
-                        .disabled(polls?.isWorking != false || !(2 ... PollRules.optionLimit).contains(chosen.count))
+                        .disabled(polls?.isWorking != false || !(PollRules.optionMinimum ... PollRules.optionLimit).contains(chosen.count))
                 }
             }
             .task {
@@ -131,7 +138,7 @@ struct StartPollSheet: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(title).foregroundStyle(Palette.ink)
+                    Text(title).font(.foonHeadline).foregroundStyle(Palette.ink)
                     AllergyChips(check: allergies)
                 }
                 Spacer(minLength: 0)
@@ -169,10 +176,11 @@ struct StartPollSheet: View {
     }
 }
 
-#Preview {
+@MainActor @ViewBuilder
+private func startPollPreview() -> some View {
     let household = HouseholdStore.preview()
     let week = WeekStore(householdID: Household.sample.id, client: .preview(started: true))
-    return StartPollSheet(nightID: UUID())
+    StartPollSheet(nightID: UUID())
         .environment(PollStore(client: .preview))
         .environment(household)
         .environment(week)
@@ -184,3 +192,7 @@ struct StartPollSheet: View {
             await week.load(settings: HouseholdSettings())
         }
 }
+
+#Preview { startPollPreview() }
+#Preview("Dark") { startPollPreview().preferredColorScheme(.dark) }
+#Preview("AX2") { startPollPreview().dynamicTypeSize(.accessibility2) }

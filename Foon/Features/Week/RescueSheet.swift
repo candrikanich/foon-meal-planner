@@ -209,21 +209,18 @@ struct RescueContent: View {
                     } else {
                         ProgressView().frame(maxWidth: .infinity)
                     }
-                    Button("More ideas", systemImage: "arrow.clockwise", action: moreIdeas)
-                        .tint(Palette.paprika)
-                        .disabled(ideas == nil)
                 } footer: {
                     if !canPlan {
                         Text("A planner can make one tonight's dinner.")
                     }
                 }
-                if canAsk {
-                    Section {
-                        Button("Ask the family", systemImage: "checklist", action: askFamily)
-                            .tint(Palette.paprika)
-                            .disabled(ideas == nil)
-                    } footer: {
-                        Text("Starts a quick vote with these ideas and Takeout.")
+                Section {
+                    actions
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                } footer: {
+                    if canAsk {
+                        Text("Ask the family starts a quick vote with these ideas and Takeout.")
                     }
                 }
             }
@@ -231,6 +228,25 @@ struct RescueContent: View {
         }
         .foonGrouped()
         .disabled(isDisabled)
+    }
+
+    /// The frames' pill row. At large text sizes the pills stack rather than squeeze.
+    private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.s) { actionButtons }
+            VStack(alignment: .leading, spacing: Spacing.s) { actionButtons }
+        }
+        .disabled(ideas == nil)
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        Button("More ideas", systemImage: "arrow.clockwise", action: moreIdeas)
+            .buttonStyle(.pill(.tinted))
+        if canAsk {
+            Button("Ask the family", systemImage: "checklist", action: askFamily)
+                .buttonStyle(.pill(.tinted))
+        }
     }
 
     @ViewBuilder
@@ -255,7 +271,7 @@ struct RescueContent: View {
                 .frame(width: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(idea.title).font(.foonBody).foregroundStyle(Palette.ink)
+                Text(idea.title).font(.foonHeadline).foregroundStyle(Palette.ink)
                 if let friendly = wording[idea.id] {
                     Text(friendly).font(.foonCaption).italic().foregroundStyle(Palette.ink)
                 }
@@ -288,6 +304,26 @@ private enum RescuePreview {
                       ideas: Array(RescuePreview.samples.prefix(3)), canPlan: true, canAsk: true)
             .navigationTitle("What can we make?")
     }
+}
+
+#Preview("Planner · Dark") {
+    @Previewable @State var minutes = TonightRescue.defaultMinutes
+    NavigationStack {
+        RescueContent(minutes: $minutes, forWhom: RescueRow.forWhom(RescuePreview.family),
+                      ideas: Array(RescuePreview.samples.prefix(3)), canPlan: true, canAsk: true)
+            .navigationTitle("What can we make?")
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Planner · AX2") {
+    @Previewable @State var minutes = TonightRescue.defaultMinutes
+    NavigationStack {
+        RescueContent(minutes: $minutes, forWhom: RescueRow.forWhom(RescuePreview.family),
+                      ideas: Array(RescuePreview.samples.prefix(3)), canPlan: true, canAsk: true)
+            .navigationTitle("What can we make?")
+    }
+    .dynamicTypeSize(.accessibility2)
 }
 
 #Preview("Member") {

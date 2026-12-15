@@ -156,6 +156,13 @@ enum ListBoard {
         }
     }
 
+    /// Store mode's progress line: what's in the cart this trip out of everything the trip covers. Nil with nothing to buy.
+    static func cartProgress(inCart: Int, toGo: Int) -> String? {
+        let total = inCart + toGo
+        guard total > 0 else { return nil }
+        return String(localized: "\(inCart) of \(total) in the cart", comment: "Store mode progress, e.g. 2 of 6 in the cart")
+    }
+
     /// Open lines, one row per item: tonight's quick items first, then the weekly list, then the rest of the quick list.
     static func onTheList(_ entries: [ListEntry]) -> [ListEntry] {
         oneRowPerItem(entries.filter { $0.checkedAt == nil }).sorted { lhs, rhs in
