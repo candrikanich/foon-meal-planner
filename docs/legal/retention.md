@@ -74,7 +74,8 @@ open since the new wordings came into force, `20261119000000_agreements_in_force
 | Data | How long | Starts when | Enforced by |
 | --- | --- | --- | --- |
 | Tonight polls and their votes | 8 weeks | Poll created | A |
-| Plan activity (`plan_changes`) | 8 weeks | Change made | A |
+| Plan activity (`plan_changes`), including the words of a night's note (#406) | 8 weeks | Change made | A |
+| A kid's note on a night (`plan_nights.note`, with who wrote it) | Until the night is deleted with its household; a kid's go when their data does (consent withdrawn 30 days, a removed kid anonymized at 12 months, or a parent deletes everything about them) | Note written | A, K (`clear_member_notes`, triggers on `members`) |
 | Reminder log (`notification_log`): kind, night, times | 8 weeks | Row created | A |
 | Push notifications queued or sent (`push_outbox`) | 8 weeks | Row created | P |
 | Account emails queued, sent or dropped (`email_outbox`: kind, dates and ids, never an address) | 30 days | Row created | M |
@@ -148,8 +149,8 @@ the note below), unless a parent deletes everything about them first.
 **When a parent withdraws a kid's consent** (`consents_unlink_on_parental_revoke` trigger,
 `20261026205731_parental_consent_and_retention.sql`): the kid's account is unlinked at once and loses access to the
 household. If consent isn't given again, after 30 days (job **A**) Foon deletes the ratings, thank-yous, serving
-notes, requests and "me too"s, offers to cook, poll votes and plan changes the kid entered themselves, and the reminder
-log and pushes about them. It clears their comments, and stops naming them in polls, digests and on list lines (who
+notes, requests and "me too"s, offers to cook, poll votes and plan changes the kid entered themselves, the notes they wrote on a night (#406) and their
+words in plan activity, and the reminder log and pushes about them. It clears their comments, and stops naming them in polls, digests and on list lines (who
 marked a line for tonight, who ticked it off). The lines themselves stay: a line records no author and merges
 everyone's adds of the same item, so it's the family's. Whether they said they were an adult is cleared. What a parent entered for them
 stays while they're in the family.
@@ -158,7 +159,8 @@ stays while they're in the family.
 312.6): everything goes at once, in one transaction, with no 30-day or 12-month wait. Deleted: the profile itself (not
 anonymized), allergies, ratings and comments (hidden ones too), thank-yous the kid sent and the ones sent for a dinner
 they cooked, serving notes about them or written by them, their requests with their "me too"s and their own "me too"s,
-offers to cook, attendance on every night, poll votes, plan changes they made, the reminder log, push devices and
+offers to cook, attendance on every night, poll votes, plan changes they made, the notes they wrote on a night (#406) and
+their words in plan activity, the reminder log, push devices and
 pushes for or about them, a store run they started, invites for them, their parental consent record, their part of
 saved schedules and dinner jobs, invite guesses, and their sign-in account (Apple account ID and email; its sessions
 end, so their device loses access). Kept, without naming them: plans and nights, dishes (no longer saying the kid makes

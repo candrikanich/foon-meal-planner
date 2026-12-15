@@ -11,18 +11,22 @@
 --    moved, so a note added after a Swap leaves that Swap undoable by a planner.
 -- 4. undo_night_note puts the words back. Any member, since any member may write one. Only the night's newest note change,
 --    only while the night still holds what it wrote.
--- A note a withdrawn or deleted kid wrote stays on the night with the family, like their list lines; their entries in the
--- log go with the rest of what they did (the existing retention and delete-kid rules remove plan_changes by actor).
+-- A note a kid wrote goes when their data does: see clear_member_notes below. An adult's stays with the family.
 --
 -- Errors the app words itself: FD012 the note has changed since this entry; FD013 this one can't be undone; FD030 that
 -- night's over.
 
 alter table public.plan_nights
-  add column note text check (note is null or char_length(note) between 1 and 120);
+  add column note text check (note is null or char_length(note) between 1 and 120),
+  -- Who wrote the words now on the night, so a kid's can go when the kid's data does (see clear_member_notes).
+  add column note_by uuid,
+  add constraint plan_nights_note_by_fkey foreign key (note_by, household_id) references public.members (id, household_id);
 
 alter table public.plan_changes
   add column before_note text check (before_note is null or char_length(before_note) <= 120),
-  add column after_note text check (after_note is null or char_length(after_note) <= 120);
+  add column after_note text check (after_note is null or char_length(after_note) <= 120),
+  -- Who wrote the words in before_note. No key: the id is only there to find and clear them, and it's cleared with them.
+  add column before_note_by uuid;
 
 alter table public.plan_changes drop constraint plan_changes_kind_check;
 alter table public.plan_changes add constraint plan_changes_kind_check
@@ -52,7 +56,9 @@ begin
     raise exception 'a note is at most 120 characters' using errcode = '23514';
   end if;
 
-  update public.plan_nights set note = cleaned where id = night.id and note is distinct from cleaned;
+  update public.plan_nights
+  set note = cleaned, note_by = case when cleaned is null then null else public.my_member_id(night.household_id) end
+  where id = night.id and note is distinct from cleaned;
 end;
 $$;
 
@@ -64,12 +70,17 @@ returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
+  -- Erasing a kid's words isn't someone changing the note, and mustn't write them into the log.
+  if current_setting('foon.plan_change_source', true) = 'note_erase' then
+    return null;
+  end if;
   insert into public.plan_changes (household_id, night_id, actor_member_id, kind, before_meal_id, before_quick_pick,
                                    before_locked, after_meal_id, after_quick_pick, after_locked, restorable,
-                                   before_note, after_note)
+                                   before_note, after_note, before_note_by)
   values (new.household_id, new.id, public.my_member_id(new.household_id),
           case when current_setting('foon.plan_change_source', true) = 'note_undo' then 'note_undo' else 'note' end,
-          new.meal_id, new.quick_pick, new.locked, new.meal_id, new.quick_pick, new.locked, false, old.note, new.note);
+          new.meal_id, new.quick_pick, new.locked, new.meal_id, new.quick_pick, new.locked, false, old.note, new.note,
+          old.note_by);
   return null;
 exception when others then
   raise warning 'note change not logged for night %: %', new.id, sqlerrm;
@@ -109,13 +120,74 @@ begin
   end if;
 
   perform set_config('foon.plan_change_source', 'note_undo', true);
-  update public.plan_nights set note = change.before_note where id = night.id;
+  -- The words come back under whoever wrote them, unless they've left since.
+  update public.plan_nights
+  set note = change.before_note,
+      note_by = (select m.id from public.members m where m.id = change.before_note_by and m.household_id = night.household_id)
+  where id = night.id;
   perform set_config('foon.plan_change_source', '', true);
 end;
 $$;
 
 revoke execute on function public.undo_night_note(bigint) from public, anon;
 grant execute on function public.undo_night_note(bigint) to authenticated;
+
+-- Kid-written words (#406, the pattern of #286 and delete_kid): a note a kid wrote goes when their data does, and so do their
+-- words in the log. Three moments: a parent deletes everything about them (their profile row goes), consent is withdrawn
+-- and the retention job erases their own data (own_data_erased_at), and a removed kid is anonymized. Entries the kid made
+-- are already deleted by the first two (plan_changes by actor); what's left is a note of theirs that a later change replaced,
+-- which the log still holds as before_note. An adult's note stays: the key just stops pointing at a deleted profile.
+create function public.clear_member_notes(target uuid, erase_words boolean)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if erase_words then
+    perform set_config('foon.plan_change_source', 'note_erase', true);
+    update public.plan_nights set note = null, note_by = null where note_by = target;
+    perform set_config('foon.plan_change_source', '', true);
+    update public.plan_changes set before_note = null, before_note_by = null where before_note_by = target;
+    update public.plan_changes set after_note = null, before_note = null where actor_member_id = target and kind in ('note', 'note_undo');
+  else
+    update public.plan_nights set note_by = null where note_by = target;
+  end if;
+end;
+$$;
+
+revoke execute on function public.clear_member_notes(uuid, boolean) from public, anon, authenticated;
+
+create function public.members_clear_notes_on_delete()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform public.clear_member_notes(old.id, old.age_group = 'kid');
+  return old;
+end;
+$$;
+
+revoke execute on function public.members_clear_notes_on_delete() from public, anon, authenticated;
+
+create trigger members_clear_notes_on_delete before delete on public.members
+  for each row execute function public.members_clear_notes_on_delete();
+
+create function public.members_clear_notes_on_erase()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform public.clear_member_notes(new.id, true);
+  return null;
+end;
+$$;
+
+revoke execute on function public.members_clear_notes_on_erase() from public, anon, authenticated;
+
+create trigger members_clear_notes_on_erase after update of own_data_erased_at, anonymized_at on public.members
+  for each row when (new.age_group = 'kid'
+                     and ((new.own_data_erased_at is not null and new.own_data_erased_at is distinct from old.own_data_erased_at)
+                          or (new.anonymized_at is not null and new.anonymized_at is distinct from old.anonymized_at)))
+  execute function public.members_clear_notes_on_erase();
 
 -- As it was, except that a note entry isn't the night moving, and isn't a pick to put back.
 create or replace function public.undo_plan_change(target_change bigint)
