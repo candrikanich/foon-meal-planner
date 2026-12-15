@@ -24,6 +24,12 @@ enum SwapRow {
         return parts.joined(separator: ", ")
     }
 
+    /// The sheet's lead-in: what the pick takes off the night. Nil for an open night.
+    static func replacing(_ night: WeekNight?) -> String? {
+        guard let night, let current = night.mealName ?? night.quickPick.map(DayCardText.quickPickLabel) else { return nil }
+        return String(localized: "Replacing \(current)", comment: "Swap sheet lead-in: what's planned now, e.g. Replacing Tacos")
+    }
+
     private static func home(_ night: WeekNight?, _ allergies: [MemberAllergies]) -> Set<UUID> {
         night?.allergyHome(allergies) ?? Set(allergies.map(\.memberID))
     }
@@ -65,6 +71,9 @@ struct SwapSheet: View {
                 Group {
                     if let message = week.errorMessage ?? library.errorMessage {
                         Text(message).font(.foonBody).foregroundStyle(.red)
+                    }
+                    if let replacing = SwapRow.replacing(night), search.isEmpty {
+                        Section { Text(replacing).font(.foonHeadline).foregroundStyle(Palette.ink) }
                     }
                     if let unwinding {
                         Section { Text(unwinding).font(.foonCaption).foregroundStyle(.secondary) }
@@ -131,14 +140,12 @@ struct SwapSheet: View {
                     suggestionRow(meal, reason: suggestion.reason.text)
                 }
             }
+            Button("More ideas", systemImage: "arrow.clockwise") { Task { await suggest() } }
+                .buttonStyle(.pill(.tinted))
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
         } header: {
-            HStack {
-                Text("Suggestions")
-                Spacer()
-                Button("More ideas", systemImage: "arrow.clockwise") { Task { await suggest() } }
-                    .labelStyle(.iconOnly)
-                    .accessibilityLabel("More ideas")
-            }
+            Text("Suggestions")
         } footer: {
             if settings.setsAsideDishes(in: library.meals), let night, night.date >= week.todayDay {
                 Text("Foon holds back dishes that usually use kitchen equipment you don't have, unless few others fit. Search your meals to plan one anyway.")
@@ -153,7 +160,7 @@ struct SwapSheet: View {
         return Button { Task { await choose(.meal(id: meal.id, name: meal.name)) } } label: {
             HStack {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(meal.name).font(.foonHeadline).foregroundStyle(Palette.ink)
+                    Text(meal.name).font(.foonTitle).foregroundStyle(Palette.ink)
                     AllergyChips(check: allergies)
                     Chip(text: reason, systemImage: "sparkles")
                     ForEach(equipment, id: \.self) { equipment in
@@ -406,7 +413,8 @@ struct SwapSheet: View {
     }
 }
 
-#Preview {
+@MainActor @ViewBuilder
+private func swapPreview() -> some View {
     let household = HouseholdStore.preview()
     let week = WeekStore(householdID: Household.sample.id, client: .preview(started: true))
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
@@ -420,3 +428,7 @@ struct SwapSheet: View {
             await week.load(settings: HouseholdSettings())
         }
 }
+
+#Preview { swapPreview() }
+#Preview("Dark") { swapPreview().preferredColorScheme(.dark) }
+#Preview("AX2") { swapPreview().dynamicTypeSize(.accessibility2) }

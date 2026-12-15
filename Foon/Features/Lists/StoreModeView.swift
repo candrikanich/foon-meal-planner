@@ -33,6 +33,12 @@ struct StoreModeView: View {
         NavigationStack {
             List {
                 Group {
+                    if let progress = ListBoard.cartProgress(inCart: board.cart.count,
+                                                             toGo: board.aisles.reduce(0) { $0 + $1.entries.count }) {
+                        Section {
+                            Text(progress).font(.foonHeadline).foregroundStyle(Palette.ink)
+                        }
+                    }
                     if board.aisles.isEmpty {
                         Section {
                             Label("Everything's in the cart", systemImage: "checkmark.circle.fill")
@@ -87,7 +93,7 @@ struct StoreModeView: View {
                 }
                 .foonRows()
             }
-                .foonGrouped()
+            .foonGrouped()
             .navigationTitle("Store mode")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -180,10 +186,15 @@ struct StoreModeView: View {
     }
 }
 
-#Preview {
+@MainActor
+private func storeModePreview() -> some View {
     StoreModeView(householdID: Household.sample.id,
                   run: StoreRun(id: UUID(), startedBy: nil, startedAt: .now.addingTimeInterval(-300),
                                 endsAt: .now.addingTimeInterval(300)))
         .environment(HouseholdStore.preview())
         .modelContainer(try! SyncService.inMemoryContainer())
 }
+
+#Preview { storeModePreview() }
+#Preview("Dark") { storeModePreview().preferredColorScheme(.dark) }
+#Preview("AX2") { storeModePreview().dynamicTypeSize(.accessibility2) }

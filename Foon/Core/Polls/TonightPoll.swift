@@ -133,6 +133,16 @@ enum PollRules {
     static let durations = [15, 30, 60]
     static let defaultDuration = 30
     static let optionLimit = 6
+    static let optionMinimum = 2
+
+    /// Under the choices in Vote on dinner: why Start is off, or how close the vote is to full.
+    static func chosenText(_ count: Int) -> String {
+        if count < optionMinimum { return String(localized: "Pick at least \(optionMinimum) to start.") }
+        if count >= optionLimit {
+            return String(localized: "\(count) of \(optionLimit) chosen. That's the most a vote can have.")
+        }
+        return String(localized: "\(count) of \(optionLimit) chosen.", comment: "Vote on dinner: dishes ticked so far, e.g. 3 of 6 chosen.")
+    }
 
     /// Whoever's home, leaving out anyone who eats separately. No row means nobody's said they're out, as with allergy flags.
     static func voters(on night: WeekNight, members: [Member]) -> [Member] {
