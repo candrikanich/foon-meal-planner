@@ -1,7 +1,7 @@
 -- Away dates per person (#404): a stretch for one person puts them out of those nights; hand answers stay; only the right
 -- people may set them; another household can't read or write them.
 begin;
-select plan(49);
+select plan(53);
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true),
@@ -155,6 +155,17 @@ select public.add_away_dates('00000000-0000-0000-0000-0000000000a0', pg_temp.tod
 select is(pg_temp.outs('Owen'), array[1, 2, 3, 4], 'the household away takes nights 3 and 4 as well');
 select public.remove_away_dates('00000000-0000-0000-0000-0000000000a0', pg_temp.today() + 3, pg_temp.today() + 4);
 select is(pg_temp.outs('Owen'), array[1, 2], 'taking the household''s dates off leaves Owen''s own stretch');
+select is((select count(*) from public.night_attendance where hand_marked), 2::bigint,
+  'the household''s dates going on and off mark nothing as a hand answer (only Alice''s and Owen''s own edits above)');
+
+-- Household dates over nights a person's stretch already covers, then the stretch goes: those nights come back home.
+select public.add_away_dates('00000000-0000-0000-0000-0000000000a0', pg_temp.today() + 1, pg_temp.today() + 2);
+select public.remove_away_dates('00000000-0000-0000-0000-0000000000a0', pg_temp.today() + 1, pg_temp.today() + 2);
+select is(pg_temp.outs('Owen'), array[1, 2], 'after the household dates come off, Owen''s own stretch still holds');
+select public.remove_member_away((select id from public.member_away_dates
+  where member_id = '00000000-0000-0000-0000-0000000000a3' and first_night = pg_temp.today() + 1));
+select is(pg_temp.outs('Owen'), '{}'::int[], 'and removing it brings those nights back to home: nothing was hand-marked on the way');
+select is((select count(*) from public.night_attendance where hand_marked), 2::bigint, 'still only the two hand edits');
 
 -- A new week follows the stretches --------------------------------------------------------------------------------------------
 select pg_temp.as_postgres();

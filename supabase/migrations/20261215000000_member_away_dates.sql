@@ -78,6 +78,8 @@ declare
   today date := public.household_today(target_household);
   newly_away uuid[];
 begin
+  -- Set before anything below writes attendance, directly or through the triggers on plan_nights.
+  perform set_config('foon.attendance_source', 'away', true);
   update public.households
   set settings = settings || jsonb_build_object('away_dates', dates)
   where id = target_household;
@@ -128,11 +130,14 @@ create or replace function public.plan_nights_away_night_cleared()
 returns trigger
 language plpgsql set search_path = ''
 as $$
+declare
+  previous text := coalesce(current_setting('foon.attendance_source', true), '');
 begin
   if new.date >= public.household_today(new.household_id) and public.household_away_on(new.household_id, new.date) then
     perform set_config('foon.attendance_source', 'away', true);
     update public.night_attendance set expected = false where plan_night_id = new.id;
-    perform set_config('foon.attendance_source', '', true);
+    -- Whoever called us may be mid-way through its own Foon-owned writes (write_away_dates).
+    perform set_config('foon.attendance_source', previous, true);
   end if;
   return null;
 end;
