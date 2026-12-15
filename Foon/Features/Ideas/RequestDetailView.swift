@@ -2,6 +2,7 @@ import SwiftUI
 
 /// One idea, and what happens to it. Planners: Plan it, Save to library, Not this week, Special occasion, Archive.
 /// The person who asked (or entered it): Archive their own. There's no decline (docs/spec.md → Inbox rules).
+/// Up top, the idea as a card with its allergy flags, then the note, who said me too, and the night it's planned.
 struct RequestDetailView: View {
     @Environment(IdeasStore.self) private var ideas
     @Environment(HouseholdStore.self) private var household
@@ -76,7 +77,21 @@ struct RequestDetailView: View {
         List {
             Group {
                 Section {
-                    RequestRow(request: request)
+                    hero(request)
+                    meTooButton(request)
+                }
+                Section("The idea") {
+                    if let note = request.note {
+                        LabeledContent("Note") { Text(note).foregroundStyle(Palette.ink) }
+                    }
+                    LabeledContent("Me too") {
+                        Text(RequestText.meToos(request, members: household.members) ?? String(localized: "Nobody yet"))
+                    }
+                    if let planned = request.plannedDate {
+                        LabeledContent("The plan") {
+                            Text(planned.date().formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                        }
+                    }
                     if let link = request.link {
                         Link(destination: link) { Label("Open the link", systemImage: "safari") }
                     }
@@ -131,6 +146,38 @@ struct RequestDetailView: View {
         .disabled(ideas.saving.contains(requestID))
     }
 
+    /// The frame's card: the idea, who asked and for when, its allergy flags (never behind a tap) and its status.
+    private func hero(_ request: DinnerRequest) -> some View {
+        let from = household.members.first { $0.id == request.requestedByMemberID }
+        let shown = RequestBoard.shown(request, today: week.todayDay)
+        return HStack(alignment: .top, spacing: Spacing.m) {
+            if let from { MemberAvatar(member: from, size: 36) }
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(RequestText.what(request, library: library)).font(.foonTitle).foregroundStyle(Palette.ink)
+                if let from {
+                    Text(RequestText.from(from.firstName, request: request)).font(.foonBody).foregroundStyle(.secondary)
+                }
+                AllergyChips(check: IdeaAllergies.check(mealID: request.mealID, title: request.title, library: library.meals,
+                                                        allergies: library.allergies, lookup: library.lookup))
+                Chip(text: RequestText.status(shown), systemImage: RequestText.statusImage(shown),
+                     tint: RequestText.statusTint(shown))
+            }
+        }
+        .padding(.vertical, Spacing.xs)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The list row's hand button, here too: anyone but the person who asked.
+    @ViewBuilder
+    private func meTooButton(_ request: DinnerRequest) -> some View {
+        if let me = household.me, me.id != request.requestedByMemberID {
+            let mine = request.plusOnes.contains(me.id)
+            Button(mine ? "Take back your me too" : "Me too", systemImage: mine ? "hand.raised.fill" : "hand.raised") {
+                Task { await ideas.toggleMeToo(request.id, memberID: me.id) }
+            }
+        }
+    }
+
     private var archive: some View {
         Button("Archive", systemImage: "archivebox", role: .destructive) {
             Task { if await ideas.update(requestID, RequestUpdate(status: .archived)) { dismiss() } }
@@ -171,11 +218,16 @@ struct RequestDetailView: View {
     }
 }
 
-#Preview("An idea") {
+#Preview("An idea") { ideaPreview() }
+#Preview("An idea · Dark") { ideaPreview().preferredColorScheme(.dark) }
+#Preview("An idea · AX2") { ideaPreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func ideaPreview() -> some View {
     let household = HouseholdStore.preview()
     let ideas = IdeasStore(householdID: Household.sample.id, client: .preview())
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
-    RequestDetailView(requestID: DinnerRequest.samples[0].id)
+    return RequestDetailView(requestID: DinnerRequest.samples[0].id)
         .environment(household)
         .environment(ideas)
         .environment(library)
