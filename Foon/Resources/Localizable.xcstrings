@@ -1156,6 +1156,9 @@
     "Archived meals leave the rotation but keep their history." : {
 
     },
+    "Ask" : {
+
+    },
     "Ask %@" : {
 
     },
@@ -1997,6 +2000,9 @@
       "comment" : "How often someone's away"
     },
     "Everyone at the table rates on this phone" : {
+
+    },
+    "Everyone can say me too, and a planner decides when it's on." : {
 
     },
     "Everyone home every night" : {
@@ -3264,6 +3270,9 @@
     "Nobody voted." : {
       "comment" : "Tonight poll closed with no votes"
     },
+    "Nobody yet" : {
+
+    },
     "Nobody's home" : {
       "comment" : "Reason chip: everyone is out that night"
     },
@@ -3307,6 +3316,9 @@
 
     },
     "Not yet" : {
+
+    },
+    "Note" : {
 
     },
     "Note or brand" : {
@@ -4621,6 +4633,9 @@
     "The family's away that night, so there's no dinner to plan. Pick another night, or send it without one." : {
 
     },
+    "The idea" : {
+
+    },
     "The ideas come from your own dinners, so they work on every phone." : {
 
     },
@@ -4637,6 +4652,9 @@
 
     },
     "The original link stays with the dish." : {
+
+    },
+    "The plan" : {
 
     },
     "The purchase didn't go through, and you haven't been charged. Try again in a moment." : {
@@ -5213,6 +5231,9 @@
 
     },
     "What should go on the list?" : {
+
+    },
+    "What sounds good?" : {
 
     },
     "What stays" : {

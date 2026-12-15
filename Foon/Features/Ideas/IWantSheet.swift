@@ -44,11 +44,25 @@ struct IWantSheet: View {
                                 date: hasNight ? CalendarDay(night) : nil)
     }
 
+    /// Flags for what's picked or typed so far: nothing until there's something to check.
+    private var allergyCheck: AllergyCheck? {
+        let typed = title.trimmingCharacters(in: .whitespaces)
+        let pastedLink = link.trimmingCharacters(in: .whitespaces)
+        let (dish, name): (UUID?, String?) = switch kind {
+        case .library: (mealID, nil)
+        case .name: (nil, typed.isEmpty ? nil : typed)
+        case .link: (nil, typed.isEmpty && pastedLink.isEmpty ? nil : typed)
+        }
+        guard dish != nil || name != nil else { return nil }
+        return IdeaAllergies.check(mealID: dish, title: name, library: library.meals, allergies: library.allergies,
+                                   lookup: library.lookup)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Group {
-                    Section {
+                    Section("What sounds good?") {
                         Picker("What", selection: $kind) {
                             Text("From our meals").tag(Kind.library)
                             Text("Name it").tag(Kind.name)
@@ -93,6 +107,7 @@ struct IWantSheet: View {
                             Text("It shows under New finds until a planner adds it to the library.")
                         }
                     }
+                    if let allergyCheck { DraftAllergySection(check: allergyCheck) }
                     Section {
                         TextField("A note (optional)", text: $note, axis: .vertical).lineLimit(1...3)
                         Toggle("For a night", isOn: $hasNight)
@@ -113,6 +128,10 @@ struct IWantSheet: View {
                             }
                         }
                     }
+                    Section {
+                    } footer: {
+                        Text("Everyone can say me too, and a planner decides when it's on.")
+                    }
                     if household.me == nil {
                         Section { Text("Loading your profile...").foregroundStyle(.secondary) }
                     }
@@ -130,7 +149,7 @@ struct IWantSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Send") { send() }.disabled(request == nil || ideas.isSending)
+                    Button("Ask") { send() }.disabled(request == nil || ideas.isSending)
                 }
             }
             .onAppear { ideas.clearError() }
@@ -146,10 +165,15 @@ struct IWantSheet: View {
     }
 }
 
-#Preview("I want...") {
+#Preview("I want...") { iWantPreview() }
+#Preview("I want... · Dark") { iWantPreview().preferredColorScheme(.dark) }
+#Preview("I want... · AX2") { iWantPreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func iWantPreview() -> some View {
     let household = HouseholdStore.preview()
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
-    IWantSheet()
+    return IWantSheet()
         .environment(household)
         .environment(IdeasStore(householdID: Household.sample.id, client: .preview()))
         .environment(library)

@@ -115,9 +115,7 @@ struct RequestRow: View {
                     Chip(text: RequestText.status(shown), systemImage: RequestText.statusImage(shown),
                          tint: RequestText.statusTint(shown))
                     if !request.plusOnes.isEmpty {
-                        Label(request.plusOnes.count == 1 ? String(localized: "1 me-too")
-                                                          : String(localized: "\(request.plusOnes.count) me-toos"),
-                              systemImage: "hand.raised.fill")
+                        Label(RequestText.meTooCount(request.plusOnes.count), systemImage: "hand.raised.fill")
                             .font(.foonCaption)
                             .foregroundStyle(.secondary)
                     }
@@ -151,6 +149,16 @@ enum RequestText {
     static func what(_ request: DinnerRequest, library: LibraryStore) -> String {
         request.mealID.flatMap { library.meal($0)?.name } ?? request.title ?? request.link.map(ShareRouter.siteLabel)
             ?? String(localized: "An idea")
+    }
+
+    /// Who said me too, in family order: "Nora and Owen".
+    static func meToos(_ request: DinnerRequest, members: [Member]) -> String? {
+        let names = members.filter { request.plusOnes.contains($0.id) }.map(\.firstName)
+        return names.isEmpty ? nil : names.formatted(.list(type: .and))
+    }
+
+    static func meTooCount(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 me-too") : String(localized: "\(count) me-toos")
     }
 
     static func from(_ name: String, request: DinnerRequest) -> String {
