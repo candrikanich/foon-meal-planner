@@ -111,6 +111,12 @@ struct ReceiptScanView: View {
                     PhotosPicker(selection: $photo, matching: .images) {
                         Label("Choose a photo", systemImage: "photo.on.rectangle")
                     }
+                } header: {
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("Fit the whole receipt").font(.foonHeadline).foregroundStyle(Palette.ink)
+                        Text("Put it on a flat surface with good light.").font(.foonBody).foregroundStyle(.secondary)
+                    }
+                    .textCase(nil)
                 } footer: {
                     Text("Foon reads the receipt on this device and doesn't keep the photo. You'll check what it found before anything changes.")
                 }
@@ -299,7 +305,12 @@ struct DocumentCamera: UIViewControllerRepresentable {
 }
 #endif
 
-#Preview("Choose") {
+#Preview("Choose") { choosePreview() }
+#Preview("Choose · Dark") { choosePreview().preferredColorScheme(.dark) }
+#Preview("Choose · AX2") { choosePreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func choosePreview() -> some View {
     ReceiptScanView(store: ReceiptScanStore(householdID: Household.sample.id, client: .preview(), itemClient: .preview))
         .modelContainer(try! SyncService.inMemoryContainer())
 }
@@ -319,7 +330,12 @@ struct DocumentCamera: UIViewControllerRepresentable {
     .modelContainer(try! SyncService.inMemoryContainer())
 }
 
-#Preview("Review") {
+#Preview("Review") { scanReviewPreview() }
+#Preview("Review · Dark") { scanReviewPreview().preferredColorScheme(.dark) }
+#Preview("Review · AX2") { scanReviewPreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func scanReviewPreview() -> some View {
     ReceiptScanView(store: ReceiptScanStore(
         householdID: Household.sample.id,
         review: ReceiptReview(ReceiptMatcher.match(ReceiptFixtures.walmart, items: ReceiptFixtures.items, aliases: []))

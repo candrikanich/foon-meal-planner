@@ -23,7 +23,18 @@ struct FreezerView: View {
                             .foregroundStyle(.secondary)
                     }
                     ForEach(freezer.inTheFreezer) { item in
-                        row(item)
+                        HStack(alignment: .top) {
+                            row(item)
+                                .accessibilityAction(named: Text("Used up")) { change(.used, item) }
+                                .accessibilityAction(named: Text("Toss")) { change(.archived, item) }
+                            Spacer(minLength: Spacing.s)
+                            // The frame's "Use", in the app's words: the swipe and the menu stay for Toss.
+                            Button("Used up") { change(.used, item) }
+                                .font(.foonCaption)
+                                .buttonStyle(.borderless)
+                                .tint(Palette.paprika)
+                                .accessibilityLabel("Mark \(item.mealName) used up")
+                        }
                             .swipeActions(edge: .leading) {
                                 Button("Used up", systemImage: "checkmark") { change(.used, item) }.tint(Palette.herb)
                             }
@@ -34,11 +45,12 @@ struct FreezerView: View {
                                 Button("Used up", systemImage: "checkmark") { change(.used, item) }
                                 Button("Toss", systemImage: "archivebox") { change(.archived, item) }
                             }
-                            .accessibilityAction(named: Text("Used up")) { change(.used, item) }
-                            .accessibilityAction(named: Text("Toss")) { change(.archived, item) }
                     }
                 } header: {
-                    Text("In the freezer")
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        Text("Good dinners, already started.").font(.foonBody).foregroundStyle(.secondary).textCase(nil)
+                        Text("In the freezer")
+                    }
                 } footer: {
                     Text("Oldest first. Planners see these in Swap, with allergy flags for whoever's home that night.")
                 }
@@ -217,10 +229,15 @@ struct FreezerAddSheet: View {
         }
 }
 
-#Preview {
+#Preview("Freezer") { freezerPreview() }
+#Preview("Freezer · Dark") { freezerPreview().preferredColorScheme(.dark) }
+#Preview("Freezer · AX2") { freezerPreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func freezerPreview() -> some View {
     let household = HouseholdStore.preview()
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
-    NavigationStack { FreezerView() }
+    return NavigationStack { FreezerView() }
         .environment(household)
         .environment(library)
         .environment(FreezerStore(householdID: Household.sample.id, client: .preview))
