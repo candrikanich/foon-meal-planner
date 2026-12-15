@@ -17,6 +17,10 @@ struct ReceiptReviewView: View {
         List {
             Group {
                 Section {
+                } header: {
+                    Text(review.summary).font(.foonHeadline).foregroundStyle(Palette.ink).textCase(nil)
+                }
+                Section {
                     ForEach(review.matched) { row in line(row) }
                 } header: {
                     Text("Bought")
@@ -31,6 +35,10 @@ struct ReceiptReviewView: View {
                     } footer: {
                         Text("Skipped unless you pick an item. Foon remembers what you pick, for everyone's next receipt.")
                     }
+                }
+                Section("When you confirm") {
+                    Label("Checks them off the lists", systemImage: "checklist")
+                    Label("Puts staples back in stock", systemImage: "shippingbox")
                 }
             }
             .foonRows()

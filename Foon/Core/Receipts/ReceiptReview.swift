@@ -24,6 +24,18 @@ struct ReceiptReview: Equatable, Sendable {
         }
     }
 
+    /// The line at the top of the review: what Confirm will mark bought, and lines still waiting for an item.
+    var summary: String {
+        let count = itemIDs.count
+        let bought = count == 1 ? String(localized: "1 item to mark bought")
+                                : String(localized: "\(count) items to mark bought", comment: "Receipt review: items Confirm marks bought")
+        let waiting = unrecognized.filter { $0.itemID == nil }.count
+        guard waiting > 0 else { return bought }
+        let check = waiting == 1 ? String(localized: "1 line to check")
+                                 : String(localized: "\(waiting) lines to check", comment: "Receipt review: lines with no item yet")
+        return "\(bought) · \(check)"
+    }
+
     /// Lines the matcher placed, in receipt order.
     var matched: [Row] { rows.filter { $0.suggested != nil } }
     /// "Didn't recognize": where they were listed, even once assigned, so they don't jump about.

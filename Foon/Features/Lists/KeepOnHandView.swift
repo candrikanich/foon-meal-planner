@@ -29,6 +29,17 @@ struct KeepOnHandView: View {
         let staples = staples
         List {
             Group {
+                if let summary = StapleSummary(low: staples.filter { $0.state == .low }.map(\.name),
+                                               out: staples.filter { $0.state == .out }.map(\.name)) {
+                    Section {
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            Text(summary.title).font(.foonHeadline).foregroundStyle(Palette.ink)
+                            ForEach(summary.details, id: \.self) { Text($0).font(.foonBody).foregroundStyle(.secondary) }
+                        }
+                        .padding(.vertical, Spacing.xxs)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
                 Section {
                     TextField("Add a staple", text: $newStaple)
                         .onSubmit { Task { await add() } }
@@ -50,6 +61,8 @@ struct KeepOnHandView: View {
                             }
                             .accessibilityAction(named: Text("Stop keeping")) { set(staple.id, to: nil) }
                     }
+                } header: {
+                    if !staples.isEmpty { Text("Tap a state as things run low.") }
                 } footer: {
                     if !staples.isEmpty {
                         Text("Out goes straight on the list. Low shows under Staples running low on Lists, and goes on the next weekly list.")
@@ -125,7 +138,12 @@ struct KeepOnHandView: View {
     }
 }
 
-#Preview {
+#Preview("Keep on hand") { keepOnHandPreview() }
+#Preview("Keep on hand · Dark") { keepOnHandPreview().preferredColorScheme(.dark) }
+#Preview("Keep on hand · AX2") { keepOnHandPreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func keepOnHandPreview() -> some View {
     NavigationStack { KeepOnHandView() }
         .environment(HouseholdStore.preview())
         .modelContainer(try! SyncService.inMemoryContainer())

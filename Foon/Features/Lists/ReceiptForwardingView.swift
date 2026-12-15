@@ -24,6 +24,7 @@ struct ReceiptForwardingView: View {
         List {
             Group {
                 addressSection
+                howItWorks
                 if let notice = store.notice {
                     Text(notice.text)
                         .font(.callout)
@@ -76,6 +77,26 @@ struct ReceiptForwardingView: View {
         } footer: {
             Text("Forward a store's receipt email to this address from one of your addresses below. Foon reads the items and asks you to check them, like a scanned receipt.")
         }
+    }
+
+    private var howItWorks: some View {
+        Section {
+            step("1. Forward a store's receipt email", "From one of your addresses below.")
+            step("2. Check the items", "It waits on Lists. Fix a match, or switch a line off.")
+            step("3. Confirm", "Foon checks them off the lists and puts staples back in stock.")
+        } header: {
+            Text("How it works")
+        } footer: {
+            Text("Nothing changes until you check the items and confirm.")
+        }
+    }
+
+    private func step(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(title).font(.foonHeadline).foregroundStyle(Palette.ink)
+            Text(detail).font(.foonCaption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -159,7 +180,12 @@ struct ReceiptSenderRow: View {
     }
 }
 
-#Preview {
+#Preview("Forward receipts") { forwardingPreview() }
+#Preview("Forward receipts · Dark") { forwardingPreview().preferredColorScheme(.dark) }
+#Preview("Forward receipts · AX2") { forwardingPreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func forwardingPreview() -> some View {
     NavigationStack {
         ReceiptForwardingView(
             store: ReceiptForwardingStore(householdID: Household.sample.id, memberID: UUID(),
