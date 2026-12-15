@@ -49,6 +49,13 @@ struct MemberAllergiesView: View {
                                     HealthDataPolicyLink()
                                 }
                             }
+                            // Only when Save would keep what's chosen: while adding is blocked, a new tick can't be saved.
+                            if model.addBlock == nil,
+                               let summary = model.answer.flaggedSummary(for: ownProfile ? nil : member.firstName) {
+                                Section {
+                                    Chip(text: summary, systemImage: "exclamationmark.triangle.fill", tint: Palette.caution)
+                                }
+                            }
                             Section {
                                 AllergenChips(selection: $model.answer.allergens)
                                 TextField("Other (like kiwi)", text: $model.answer.otherText)
@@ -108,7 +115,8 @@ struct MemberAllergiesView: View {
     }
 }
 
-#Preview("Nora, who can't have milk") {
+@MainActor @ViewBuilder
+private func noraAllergiesPreview() -> some View {
     let store = HouseholdStore.preview()
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
     MemberAllergiesView(member: Member.sampleFamily[4], household: .preview(), library: .preview())
@@ -116,6 +124,12 @@ struct MemberAllergiesView: View {
         .environment(library)
         .task { await store.load() }
 }
+
+#Preview("Nora, who can't have milk") { noraAllergiesPreview() }
+
+#Preview("Nora · Dark") { noraAllergiesPreview().preferredColorScheme(.dark) }
+
+#Preview("Nora · AX2") { noraAllergiesPreview().dynamicTypeSize(.accessibility2) }
 
 #Preview("Grace, not a parent, changing her own") {
     let grace = Member.sampleFamily[2]

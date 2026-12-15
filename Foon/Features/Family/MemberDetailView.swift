@@ -50,9 +50,7 @@ struct MemberDetailView: View {
             Group {
                 MemberAboutSection(member: member, today: today,
                                    invited: store.invitedMemberIDs.contains(member.id), isYou: member.userID == store.userID)
-                MemberInviteSection(member: member)
-                MemberScheduleSection(member: member, today: today, canEdit: store.editScope(for: member).schedule)
-                MemberNotificationsSection(member: member)
+                // Food first, as in the round 4 frame: allergies sit right under the name, never behind a tap.
                 if library.hasLoaded {
                     if library.lastLoadFailed { staleNotice }
                     MemberAllergySection(member: member, allergies: library.allergies.first { $0.memberID == member.id },
@@ -68,6 +66,9 @@ struct MemberDetailView: View {
                 } else {
                     Section { ProgressView() }
                 }
+                MemberInviteSection(member: member)
+                MemberScheduleSection(member: member, today: today, canEdit: store.editScope(for: member).schedule)
+                MemberNotificationsSection(member: member)
                 // Left out at zero too, and while loading or offline: it celebrates trying, it never reports a lack of it.
                 if let tried = TriedNew.monthTitle(for: member.id, in: store.triedThisMonth ?? []) {
                     Section("Trying new things") {
@@ -118,13 +119,16 @@ private struct MemberAboutSection: View {
         Section {
             HStack(spacing: Spacing.m) {
                 MemberAvatar(member: member, size: 56)
-                Text(member.firstName).font(.title2.bold())
-                if isYou { Text("You").font(.caption).foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                        Text(member.firstName).font(.foonTitle)
+                        if isYou { Text("You").font(.foonCaption).foregroundStyle(.secondary) }
+                    }
+                    Text(member.profileSubtitle).font(.foonBody).foregroundStyle(.secondary)
+                }
             }
             .accessibilityElement(children: .combine)
             LabeledContent("Status", value: member.statusTitle(today: today))
-            LabeledContent("Age", value: member.ageTitle)
-            if member.guardian { LabeledContent("Family role", value: String(localized: "Parent")) }
             LabeledContent("Planning", value: member.roleTitle)
             if member.eatsSeparately { LabeledContent("Dinner", value: String(localized: "Eats separately")) }
             if invited { LabeledContent("Invite", value: String(localized: "Invite sent")) }
@@ -182,7 +186,11 @@ private struct MemberAllergySection: View {
         if allergies != nil || canOpenEditor {
             Section {
                 if let allergies {
-                    Text(allergies.displayNames.joined(separator: ", "))
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        ForEach(allergies.displayNames, id: \.self) { name in
+                            Chip(text: name, systemImage: "exclamationmark.triangle.fill", tint: Palette.caution)
+                        }
+                    }
                 }
                 if canOpenEditor {
                     Button(editLabel) { editing = true }
@@ -299,6 +307,14 @@ private struct MemberDetailPreview: View {
 
 #Preview("Nora, a kid with an allergy, trying new dishes") {
     MemberDetailPreview(member: Member.sampleFamily[4])
+}
+
+#Preview("Nora · Dark") {
+    MemberDetailPreview(member: Member.sampleFamily[4]).preferredColorScheme(.dark)
+}
+
+#Preview("Nora · AX2") {
+    MemberDetailPreview(member: Member.sampleFamily[4]).dynamicTypeSize(.accessibility2)
 }
 
 #Preview("Owen, away at camp") {

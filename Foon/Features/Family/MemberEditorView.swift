@@ -3,6 +3,7 @@ import SwiftUI
 /// Add a member (`member` nil) or edit one. Shows only what the signed-in person may change.
 struct MemberEditorView: View {
     @Environment(HouseholdStore.self) private var store
+    @Environment(LibraryStore.self) private var library: LibraryStore?
     @Environment(\.dismiss) private var dismiss
     let member: Member?
     @State private var draft: MemberDraft
@@ -30,6 +31,8 @@ struct MemberEditorView: View {
         NavigationStack {
             Form {
                 Group {
+                    allergySection
+
                     Section("Who they are") {
                         TextField("First name", text: $draft.firstName)
                             .disabled(!scope.name)
@@ -47,7 +50,10 @@ struct MemberEditorView: View {
                                     .foregroundStyle(.secondary)
                             }
                             if draft.ageGroup == .adult {
-                                Toggle("Parent", isOn: $draft.guardian)
+                                Toggle(isOn: $draft.guardian) {
+                                    Text("Parent")
+                                    Text("Manages people, allergies and privacy choices")
+                                }
                             }
                         }
                     }
@@ -169,6 +175,26 @@ struct MemberEditorView: View {
         }
     }
 
+    /// Their allergies, read-only, so editing someone never hides them. They're changed from the profile, by a parent or
+    /// the adult themselves.
+    @ViewBuilder
+    private var allergySection: some View {
+        if let member, let allergies = library?.allergies.first(where: { $0.memberID == member.id }),
+           !allergies.displayNames.isEmpty {
+            Section {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    ForEach(allergies.displayNames, id: \.self) { name in
+                        Chip(text: name, systemImage: "exclamationmark.triangle.fill", tint: Palette.caution)
+                    }
+                }
+            } header: {
+                Text("Allergies")
+            } footer: {
+                Text("Change these from \(member.firstName)'s profile.")
+            }
+        }
+    }
+
     /// Shared custody and the like. Weeks already started stay as they are, like the usual days.
     @ViewBuilder
     private var awayPatternSection: some View {
@@ -254,6 +280,25 @@ struct MemberEditorView: View {
         .environment(store)
         .task { await store.load() }
 }
+
+@MainActor @ViewBuilder
+private func editorWithAllergiesPreview() -> some View {
+    let store = HouseholdStore.preview()
+    let library = LibraryStore(householdID: Household.sample.id, client: .preview())
+    MemberEditorView(member: Member.sampleFamily[4])
+        .environment(store)
+        .environment(library)
+        .task {
+            await store.load()
+            await library.load(members: Member.sampleFamily)
+        }
+}
+
+#Preview("Nora, with her allergy") { editorWithAllergiesPreview() }
+
+#Preview("Nora · Dark") { editorWithAllergiesPreview().preferredColorScheme(.dark) }
+
+#Preview("Nora · AX2") { editorWithAllergiesPreview().dynamicTypeSize(.accessibility2) }
 
 #Preview("Owner editing themselves") {
     let store = HouseholdStore.preview()

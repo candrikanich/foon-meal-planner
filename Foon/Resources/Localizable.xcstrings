@@ -382,6 +382,9 @@
         }
       }
     },
+    "%@ · Parent" : {
+      "comment" : "Profile subtitle: Adult, then the family role"
+    },
     "%@ · ends %@" : {
       "localizations" : {
         "en" : {
@@ -1303,6 +1306,9 @@
     "Change my allergies" : {
 
     },
+    "Change these from %@'s profile." : {
+
+    },
     "Changes the night's effort to rushed" : {
 
     },
@@ -1841,6 +1847,20 @@
     "Dishes can have up to 10 prep steps." : {
 
     },
+    "Dishes with %@ get flagged for %@." : {
+      "comment" : "Allergy editor: the allergens chosen, then the person's first name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Dishes with %1$@ get flagged for %2$@."
+          }
+        }
+      }
+    },
+    "Dishes with %@ get flagged for you." : {
+      "comment" : "Allergy editor, own profile"
+    },
     "Dismiss" : {
 
     },
@@ -2028,9 +2048,6 @@
 
     },
     "Family favorites" : {
-
-    },
-    "Family role" : {
 
     },
     "Favorite" : {
@@ -3014,6 +3031,9 @@
       "comment" : "Reason chip: a big-batch meal"
     },
     "Manage subscription" : {
+
+    },
+    "Manages people, allergies and privacy choices" : {
 
     },
     "Marinate" : {
