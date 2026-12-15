@@ -12,11 +12,16 @@ struct ShowcaseStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                Text(OnboardingShowcase.intro).font(.foonBody).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    Text(OnboardingShowcase.tagline).font(.foonHeadline).foregroundStyle(Palette.ink)
+                    Text(OnboardingShowcase.intro).font(.foonBody).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
                 RecipeCard(model: model) { recipeAsked = true }
                     .foonCard()
                 RescueCard(model: model) { rescueAsked = true }
                     .foonCard()
+                Text(OnboardingShowcase.inCharge).font(.foonCaption).foregroundStyle(.secondary)
             }
             .padding(Spacing.l)
         }

@@ -59,6 +59,13 @@ struct OnboardingShowcaseTests {
         #expect(OnboardingShowcase.allCopy.contains(OnboardingShowcase.recipeWhenReady))
     }
 
+    @Test func theStepOpensWithTheTaglineAndEndsSayingTheFamilyStaysInCharge() {
+        #expect(OnboardingShowcase.tagline == String(localized: "Less deciding. More dinner."))
+        #expect(OnboardingShowcase.inCharge == String(localized: "You stay in charge. Swap or lock any night."))
+        #expect(OnboardingShowcase.allCopy.contains(OnboardingShowcase.tagline))
+        #expect(OnboardingShowcase.allCopy.contains(OnboardingShowcase.inCharge))
+    }
+
     @Test func theButtonSaysSkipUntilACardIsTried() {
         #expect(OnboardingShowcase.continueTitle(tried: false) == String(localized: "Skip"))
         #expect(OnboardingShowcase.continueTitle(tried: true) == String(localized: "Got it"))

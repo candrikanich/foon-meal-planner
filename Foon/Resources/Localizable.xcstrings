@@ -829,6 +829,9 @@
     "A little less planning. More time together." : {
 
     },
+    "A little setup. A shared dinner plan." : {
+
+    },
     "A meal" : {
 
     },
@@ -2166,6 +2169,9 @@
     "First name" : {
 
     },
+    "First names and emoji are all you need." : {
+
+    },
     "First names need 1 to 30 characters." : {
 
     },
@@ -2947,6 +2953,9 @@
     "Leftovers night" : {
       "comment" : "Reason chip"
     },
+    "Less deciding. More dinner." : {
+
+    },
     "Let everyone help choose." : {
 
     },
@@ -3622,6 +3631,9 @@
 
     },
     "Opens the recipe" : {
+
+    },
+    "Opens their details to change them" : {
 
     },
     "Opens their profile to send an invite" : {
@@ -5537,6 +5549,9 @@
 
     },
     "You shared something with Foon" : {
+
+    },
+    "You stay in charge. Swap or lock any night." : {
 
     },
     "You weren't home for dinner?" : {
