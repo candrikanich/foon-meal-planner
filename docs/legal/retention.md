@@ -103,9 +103,10 @@ When a parent removes someone from the household:
 
 - **At once:** their account loses access, and their push devices and pending pushes are deleted
   (`members_drop_push_devices` trigger, `20261102200000_push_car4.sql`). Their part of saved schedules is deleted
-  (`20261030200000_away_dates_templates.sql`).
+  (`20261030200000_away_dates_templates.sql`). Their away dates (`member_away_dates`, #404) are kept with the
+  profile, stop applying, and can't be changed.
 - **12 months later, a removed kid** is anonymized (job **A**): the first name becomes "Former member", and the avatar,
-  schedule, notification settings, whether they said they were an adult, allergies, serving notes, comments, notes on
+  schedule, away dates, notification settings, whether they said they were an adult, allergies, serving notes, comments, notes on
   requests and reminder log go. Open offers to cook are released.
 - **12 months later, a removed adult** is anonymized the same way (job **A**).
 - **Kept without a name:** their ratings, requests' titles and cooking history, as the family's history.

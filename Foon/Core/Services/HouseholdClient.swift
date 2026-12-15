@@ -70,6 +70,13 @@ struct HouseholdClient: Sendable {
     var addAwayDates: @Sendable (_ householdID: UUID, _ dates: AwayDates) async throws -> [AwayDates] = { _, _ in [] }
     /// Takes those nights out of the away dates as they are on the server, and returns the list.
     var removeAwayDates: @Sendable (_ householdID: UUID, _ dates: AwayDates) async throws -> [AwayDates] = { _, _ in [] }
+    /// Everyone's away stretches in the household (#404), as the caller's row-level security allows.
+    var memberAway: @Sendable (_ householdID: UUID) async throws -> [MemberAway] = { _ in [] }
+    /// Adds a stretch for one person; the server checks who may, and brings the weeks already started into line.
+    var addMemberAway: @Sendable (_ memberID: UUID, _ dates: AwayDates) async throws -> MemberAway
+        = { memberID, dates in MemberAway(id: UUID(), memberID: memberID, nights: dates) }
+    /// Takes a stretch away; its nights go back to their usual schedule, and a night answered by hand keeps the answer.
+    var removeMemberAway: @Sendable (_ id: UUID) async throws -> Void = { _ in }
     var attendanceTemplates: @Sendable (_ householdID: UUID) async throws -> [AttendanceTemplate] = { _ in [] }
     /// Saves everyone's usual schedule as it is on the server now, replacing a template with that name.
     var saveAttendanceTemplate: @Sendable (_ householdID: UUID, _ name: String) async throws -> AttendanceTemplate
@@ -335,6 +342,22 @@ extension HouseholdClient {
                     targetHousehold: householdID, firstNight: dates.from, lastNight: dates.to
                 )).execute().value
             },
+            memberAway: { householdID in
+                try await client.from("member_away_dates")
+                    .select("id, member_id, first_night, last_night")
+                    .eq("household_id", value: householdID)
+                    .order("first_night")
+                    .execute()
+                    .value
+            },
+            addMemberAway: { memberID, dates in
+                try await client.rpc("add_member_away", params: MemberAwayParams(
+                    targetMember: memberID, firstNight: dates.from, lastNight: dates.to
+                )).execute().value
+            },
+            removeMemberAway: { id in
+                try await client.rpc("remove_member_away", params: ["target_stretch": id]).execute()
+            },
             attendanceTemplates: { householdID in
                 try await client.from("attendance_templates")
                     .select("id, name, schedules")
@@ -595,6 +618,18 @@ private struct AwayDatesParams: Encodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case targetHousehold = "target_household"
+        case firstNight = "first_night"
+        case lastNight = "last_night"
+    }
+}
+
+private struct MemberAwayParams: Encodable, Sendable {
+    let targetMember: UUID
+    let firstNight: CalendarDay
+    let lastNight: CalendarDay
+
+    enum CodingKeys: String, CodingKey {
+        case targetMember = "target_member"
         case firstNight = "first_night"
         case lastNight = "last_night"
     }

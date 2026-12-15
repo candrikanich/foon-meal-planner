@@ -56,7 +56,8 @@ extension AttendanceTemplate {
 
 extension HouseholdClient {
     /// Serves a fixed household and family; writes echo back what was sent.
-    static func preview(household: Household? = .sample, members: [Member] = Member.sampleFamily) -> HouseholdClient {
+    static func preview(household: Household? = .sample, members: [Member] = Member.sampleFamily,
+                        memberAway: [MemberAway] = []) -> HouseholdClient {
         HouseholdClient(
             myHousehold: { household },
             createHousehold: { name, emoji, _, _ in Household(id: UUID(), name: name, emoji: emoji, owner: .previewUser) },
@@ -77,6 +78,7 @@ extension HouseholdClient {
             // The sample family has a kid's milk allergy, so it agreed.
             allergyAlerts: { _ in .on },
             addAwayDates: { _, new in [new] },
+            memberAway: { _ in memberAway },
             attendanceTemplates: { _ in AttendanceTemplate.samples(for: members) },
             familyStats: { _, _, _ in .sample },
             weekRecap: { _, _, _ in .sample(cooks: members) },
@@ -103,5 +105,10 @@ extension HouseholdStore {
     /// A store as Ann (owner, parent) sees it, once `load()` runs.
     static func preview(household: Household? = .sample) -> HouseholdStore {
         HouseholdStore(userID: .previewUser, client: .preview(household: household))
+    }
+
+    /// A store as someone else sees it: `members` should include them, with `userID: .previewUser`.
+    static func preview(household: Household?, members: [Member], memberAway: [MemberAway]) -> HouseholdStore {
+        HouseholdStore(userID: .previewUser, client: .preview(household: household, members: members, memberAway: memberAway))
     }
 }

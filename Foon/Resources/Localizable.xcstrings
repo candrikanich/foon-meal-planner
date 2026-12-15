@@ -164,6 +164,9 @@
     "%@ is in use now, so it can't be deleted. You can archive it instead." : {
 
     },
+    "%@ is left off who's home, so dishes aren't picked around them, their allergies aren't checked, and they aren't asked if they'll be home. Dinners stay planned." : {
+
+    },
     "%@ is on the list" : {
 
     },
@@ -315,6 +318,9 @@
     },
     "%@ sat out for a food rule" : {
       "comment" : "Reason chip: the night's tradition looks to break a food rule"
+    },
+    "%@ shows as out on those nights: not asked about dinner, and left off allergy checks and Build my week. Dinners stay planned." : {
+
     },
     "%@ signs out right away and can rejoin only with your consent and a new invite." : {
 
@@ -479,7 +485,7 @@
       "comment" : "Day card badge: the member who asked for this dish"
     },
     "%@, %@" : {
-      "comment" : "Spoken for a list row: a weekday, then the dish planned that night",
+      "comment" : "A person's away dates: name, then short dates",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -550,6 +556,9 @@
       }
     },
     "%lld characters left" : {
+
+    },
+    "%lld coming up" : {
 
     },
     "%lld days ago" : {
@@ -693,6 +702,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld in the cart"
+          }
+        }
+      }
+    },
+    "%lld of %lld. It shows on the quick list, where everyone can see it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld. It shows on the quick list, where everyone can see it."
           }
         }
       }
@@ -902,10 +921,16 @@
     "A name is enough to start." : {
 
     },
+    "A night someone has already answered by hand keeps that answer." : {
+
+    },
     "A note (optional)" : {
 
     },
     "A note can be up to %lld characters." : {
+
+    },
+    "A note for the family about %@" : {
 
     },
     "A parent agreed for the family. Foon now asks you too, for your own." : {
@@ -1513,9 +1538,6 @@
     "Close the year in dinners card" : {
       "comment" : "Yearly recap card on This Week: dismiss it for this year"
     },
-    "Coming up" : {
-
-    },
     "Comments" : {
 
     },
@@ -2119,6 +2141,9 @@
     },
     "Every other weekend" : {
       "comment" : "How often someone's away"
+    },
+    "Everyone" : {
+
     },
     "Everyone at the table rates on this phone" : {
 
@@ -3038,6 +3063,9 @@
     "Let everyone help choose." : {
 
     },
+    "Let the family know" : {
+
+    },
     "Library" : {
 
     },
@@ -3202,6 +3230,16 @@
     "Marinate" : {
       "comment" : "Suggested prep step"
     },
+    "Mark %@ as away %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mark %1$@ as away %2$@?"
+          }
+        }
+      }
+    },
     "Mark %@ as away?" : {
 
     },
@@ -3209,6 +3247,9 @@
 
     },
     "Mark as away" : {
+
+    },
+    "Mark when everyone's away, or just one person, and switch everyone's usual nights home when the season changes." : {
 
     },
     "Marks it in the cart" : {
@@ -3784,10 +3825,10 @@
     "Pasta" : {
       "comment" : "Dish category in a variety note: Pasta 3 times this week"
     },
-    "Pause planning while you're all away, and switch everyone's usual nights home when the season changes." : {
+    "Payment is charged to your Apple Account. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends. Cancel anytime in Settings." : {
 
     },
-    "Payment is charged to your Apple Account. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends. Cancel anytime in Settings." : {
+    "People" : {
 
     },
     "People set their own notifications; a parent sets a kid's." : {
@@ -4934,6 +4975,9 @@
     "They lose access right away. Their ratings and history stay." : {
 
     },
+    "They were out; got corn tortillas" : {
+
+    },
     "They're an adult in the family now, so this doesn't apply." : {
 
     },
@@ -5012,6 +5056,9 @@
     "This is the sample family. Delete it and set up your own; you keep your account." : {
 
     },
+    "This item's note is full." : {
+
+    },
     "This month" : {
 
     },
@@ -5044,6 +5091,9 @@
     },
     "This week: %@" : {
       "comment" : "Who's pitching in: what someone did this plan week, like \"sent 2 ideas\""
+    },
+    "Those away dates are already gone." : {
+
     },
     "Those dates didn't work. The last night has to be on or after the first, up to a year later, and not already over." : {
 
@@ -5582,6 +5632,9 @@
     "Who's at your table?" : {
 
     },
+    "Who's away" : {
+
+    },
     "Who's cooking" : {
 
     },
@@ -5637,6 +5690,9 @@
 
     },
     "You can still take allergies away, and the ones here still flag dishes." : {
+
+    },
+    "You can't change %@'s away dates." : {
 
     },
     "You can't change this meal. Only planners can." : {

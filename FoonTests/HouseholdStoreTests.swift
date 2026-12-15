@@ -431,6 +431,9 @@ extension HouseholdClient {
         deleteHousehold: @escaping @Sendable () async throws -> Void = { },
         addAwayDates: @escaping @Sendable (UUID, AwayDates) async throws -> [AwayDates] = { _, _ in [] },
         removeAwayDates: @escaping @Sendable (UUID, AwayDates) async throws -> [AwayDates] = { _, _ in [] },
+        memberAway: @escaping @Sendable (UUID) async throws -> [MemberAway] = { _ in [] },
+        addMemberAway: @escaping @Sendable (UUID, AwayDates) async throws -> MemberAway = { _, _ in throw URLError(.unknown) },
+        removeMemberAway: @escaping @Sendable (UUID) async throws -> Void = { _ in },
         attendanceTemplates: @escaping @Sendable (UUID) async throws -> [AttendanceTemplate] = { _ in [] },
         saveAttendanceTemplate: @escaping @Sendable (UUID, String) async throws -> AttendanceTemplate = { _, _ in
             throw URLError(.unknown)
@@ -460,6 +463,9 @@ extension HouseholdClient {
             deleteHousehold: deleteHousehold,
             addAwayDates: addAwayDates,
             removeAwayDates: removeAwayDates,
+            memberAway: memberAway,
+            addMemberAway: addMemberAway,
+            removeMemberAway: removeMemberAway,
             attendanceTemplates: attendanceTemplates,
             saveAttendanceTemplate: saveAttendanceTemplate,
             applyAttendanceTemplate: applyAttendanceTemplate,
