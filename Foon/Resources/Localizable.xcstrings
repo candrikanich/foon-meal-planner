@@ -671,8 +671,16 @@
     "%lld to buy" : {
 
     },
-    "%lld votes" : {
-      "comment" : "Tonight poll, VoiceOver: votes for an option"
+    "%lld votes · %@" : {
+      "comment" : "Tonight poll: votes for a dish, then who cast them, e.g. 2 votes · Ann, Nora",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld votes · %2$@"
+          }
+        }
+      }
     },
     "%lld weeks ago" : {
       "comment" : "Freezer stash: how long ago"
@@ -705,6 +713,9 @@
     },
     "+%lld" : {
 
+    },
+    "0 votes" : {
+      "comment" : "Tonight poll, VoiceOver: no votes for an option"
     },
     "1 day ahead" : {
 
@@ -786,6 +797,9 @@
     },
     "1 thing missing" : {
       "comment" : "Family: kitchen equipment the household lacks"
+    },
+    "1 vote · %@" : {
+      "comment" : "Tonight poll: one vote, then who cast it, e.g. 1 vote · Ann"
     },
     "1. Forward a store's receipt email" : {
 

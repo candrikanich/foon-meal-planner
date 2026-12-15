@@ -165,6 +165,35 @@ enum PollRules {
         return counts
     }
 
+    /// Who voted for one option, in the order of `voters` (household order), so the line doesn't shuffle between refreshes. Only
+    /// voters count, as in `counts`, so the names always add up to the number. A vote from someone not in `voters` shows nothing,
+    /// never an ID.
+    static func voterLine(_ poll: TonightPoll, option: Int, voters: [Member]) -> VoterLine {
+        let chosen = Set(poll.votes.filter { $0.choice == option }.map(\.memberID))
+        return VoterLine(names: voters.filter { chosen.contains($0.id) }.map(\.firstName))
+    }
+
+    struct VoterLine: Equatable {
+        let names: [String]
+
+        var count: Int { names.count }
+
+        /// "2 votes · Ann, Nora". Nil with no votes, since there's nobody to name.
+        var text: String? {
+            guard !names.isEmpty else { return nil }
+            let who = names.formatted(.list(type: .and, width: .narrow))
+            return count == 1
+                ? String(localized: "1 vote · \(who)", comment: "Tonight poll: one vote, then who cast it, e.g. 1 vote · Ann")
+                : String(localized: "\(count) votes · \(who)", comment: "Tonight poll: votes for a dish, then who cast them, e.g. 2 votes · Ann, Nora")
+        }
+
+        /// What VoiceOver adds to the dish: the count always, the names when there are any.
+        var spoken: String {
+            if let text { return text }
+            return String(localized: "0 votes", comment: "Tonight poll, VoiceOver: no votes for an option")
+        }
+    }
+
     static func votedCount(_ poll: TonightPoll, voters: [Member]) -> Int {
         counts(poll, voters: voters).reduce(0, +)
     }

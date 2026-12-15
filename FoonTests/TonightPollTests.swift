@@ -42,6 +42,50 @@ struct TonightPollTests {
 
     // MARK: - How it came out
 
+    // MARK: - Who voted for what (#403)
+
+    @Test func theLineNamesVotersInHouseholdOrder() {
+        let (ann, nora, ben) = (member("Ann"), member("Nora"), member("Ben"))
+        // Nora voted first; the line still follows the household's order.
+        let poll = poll(votes: [.init(memberID: nora.id, choice: 0), .init(memberID: ann.id, choice: 0), .init(memberID: ben.id, choice: 1)])
+        let line = PollRules.voterLine(poll, option: 0, voters: [ann, ben, nora])
+        #expect(line.names == ["Ann", "Nora"])
+        #expect(line.count == 2)
+        #expect(line.text?.hasPrefix("2 votes · ") == true)
+        #expect(line.text?.contains("Ann") == true && line.text?.contains("Nora") == true)
+    }
+
+    @Test func oneVoteReadsInTheSingular() {
+        let ann = member("Ann")
+        let line = PollRules.voterLine(poll(votes: [.init(memberID: ann.id, choice: 2)]), option: 2, voters: [ann])
+        #expect(line.text == "1 vote · Ann")
+    }
+
+    @Test func noVotesNamesNobody() {
+        let ann = member("Ann")
+        let line = PollRules.voterLine(poll(votes: [.init(memberID: ann.id, choice: 0)]), option: 1, voters: [ann])
+        #expect(line.names.isEmpty)
+        #expect(line.text == nil)
+        #expect(line.spoken == "0 votes")
+    }
+
+    @Test func aVoterWeCantNameNeverShowsAnID() {
+        let (ann, stranger) = (member("Ann"), UUID())
+        let poll = poll(votes: [.init(memberID: stranger, choice: 0), .init(memberID: ann.id, choice: 0)])
+        let line = PollRules.voterLine(poll, option: 0, voters: [ann])
+        #expect(line.text == "1 vote · Ann")
+        #expect(line.text?.contains(stranger.uuidString) == false)
+        #expect(line.count == PollRules.counts(poll, voters: [ann])[0])
+    }
+
+    @Test func theLineAgreesWithTheCounts() {
+        let (a, b, out) = (member("A"), member("B"), member("Out"))
+        let poll = poll(votes: [.init(memberID: a.id, choice: 0), .init(memberID: b.id, choice: 0), .init(memberID: out.id, choice: 0)])
+        // Out isn't home, so isn't counted and isn't named.
+        #expect(PollRules.voterLine(poll, option: 0, voters: [a, b]).count == PollRules.counts(poll, voters: [a, b])[0])
+        #expect(PollRules.voterLine(poll, option: 0, voters: [a, b]).names == ["A", "B"])
+    }
+
     @Test func theMostVotesWin() {
         let (a, b, c) = (member("A"), member("B"), member("C"))
         let poll = poll(votes: [.init(memberID: a.id, choice: 1), .init(memberID: b.id, choice: 1), .init(memberID: c.id, choice: 0)])
