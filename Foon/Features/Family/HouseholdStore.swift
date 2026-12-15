@@ -49,9 +49,13 @@ final class HouseholdStore {
     let client: HouseholdClient
     private let deviceTimeZone: () -> String
 
+    /// Away stretches for one person (#404).
+    let memberAway: MemberAwayStore
+
     init(userID: UUID, client: HouseholdClient, deviceTimeZone: @escaping () -> String = { TimeZone.current.identifier }) {
         self.userID = userID
         self.client = client
+        memberAway = MemberAwayStore(client: client)
         self.deviceTimeZone = deviceTimeZone
     }
 
@@ -143,6 +147,7 @@ final class HouseholdStore {
         parentalConsentMemberIDs = []
         consentRequests = ParentalConsentBook()
         attendanceTemplates = []
+        memberAway.reset()
         phase = .needsHousehold
         return true
     }
@@ -251,6 +256,7 @@ final class HouseholdStore {
             let invited = (try? await client.invitedMemberIDs(loaded.id)) ?? []
             let consents = (try? await client.parentalConsentMemberIDs(loaded.id)) ?? []
             let status = try? await client.agreements(loaded.id)
+            await memberAway.load(householdID: loaded.id)
             guard generation == loadGeneration else { return }
             members = loadedMembers
             invitedMemberIDs = invited

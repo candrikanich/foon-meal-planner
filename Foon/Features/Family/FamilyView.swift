@@ -87,9 +87,9 @@ struct FamilyView: View {
                         }
                     }
 
-                    if canPlan || store.canManagePeople {
+                    if canPlan || store.canManagePeople || !store.membersWithAwayDatesTheyCanSet.isEmpty {
                         Section {
-                            if canPlan {
+                            if canPlan || !store.membersWithAwayDatesTheyCanSet.isEmpty {
                                 NavigationLink {
                                     AwayDatesView()
                                 } label: {
@@ -103,7 +103,7 @@ struct FamilyView: View {
                         } header: {
                             Text("Trips and seasons")
                         } footer: {
-                            Text("Pause planning while you're all away, and switch everyone's usual nights home when the season changes.")
+                            Text("Mark when everyone's away, or just one person, and switch everyone's usual nights home when the season changes.")
                         }
                     }
 
@@ -307,7 +307,13 @@ struct FamilyView: View {
     private var awaySummary: String {
         guard let settings = store.household?.planningSettings else { return String(localized: "None") }
         let today = settings.today()
-        return settings.awayDates(endingOnOrAfter: today).first?.summary(today: today) ?? String(localized: "None")
+        let everyones = settings.awayDates(endingOnOrAfter: today)
+        let people = MemberAway.upcoming(store.memberAway.stretches, members: store.members, today: today)
+        switch everyones.count + people.count {
+        case 0: return String(localized: "None")
+        case 1: return everyones.first?.summary(today: today) ?? people[0].away.summary(for: people[0].member, today: today)
+        case let count: return String(localized: "\(count) coming up")
+        }
     }
 
     private var dinnerJobsSummary: String {
