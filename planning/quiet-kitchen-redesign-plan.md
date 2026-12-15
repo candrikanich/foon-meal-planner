@@ -135,6 +135,8 @@ Each phase is its own issue and PR off `main`, with no stacking.
    - Keep sample family, invite join, sign out, delete account and the policy links.
    - Keep the allergy consent step.
    - Frame 02c is not the Terms gate. Build it only if the family charter is approved.
+   - **Decided (Chris, 2026-12-15):** keep "household" and "Family" in the UI; cut 02c.
+   - **Result (#401):** restyle and copy only. Create household gets the intro "A little setup. A shared dinner plan." and "First names and emoji are all you need." Who's at your table gets an Edit on each person, opening the existing person editor. What Foon does for you gets "Less deciding. More dinner." and "You stay in charge. Swap or lock any night." Sample family, invite join, Sign out, Delete my account, policy links, the Terms gate and the allergy consent step are unchanged. Not built: the frame's merged create-and-people screen, the emoji picker, allergies on the people rows (allergies are asked one step later, with consent), and 02b's new "Try planning" and "Try the shopping list" demos (Phase 6 candidates).
 5. **Light-only groups (05a–d, 06–10).**
    - Derive dark and AX2 from the tokens.
    - One PR per group.
@@ -143,8 +145,8 @@ Each phase is its own issue and PR off `main`, with no stacking.
 
 ### Open questions
 
-1. Say "kitchen" in the UI, or keep household and Family?
-2. Frame 02c, the family charter ("At our table"): build it with nothing stored, or cut it? It never replaces the Terms gate or the allergy consent.
+1. ~~Say "kitchen" in the UI, or keep household and Family?~~ Keep household and Family (2026-12-15).
+2. ~~Frame 02c, the family charter ("At our table"): build it with nothing stored, or cut it?~~ Cut (2026-12-15). It never replaces the Terms gate or the allergy consent.
 3. Which new features from the frames, if any? Candidates:
    - Per-night dinner note
    - Move or remove a night's dish

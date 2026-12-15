@@ -88,6 +88,13 @@ struct CreateHouseholdView: View {
             Form {
                 Group {
                     Section {
+                        Text("A little setup. A shared dinner plan.")
+                            .font(.foonBody)
+                            .foregroundStyle(.secondary)
+                            .listRowBackground(Color.clear)
+                    }
+
+                    Section {
                         Button {
                             confirmingSample = true
                         } label: {
@@ -159,9 +166,13 @@ struct CreateHouseholdView: View {
                         }
                     }
 
-                    Section("You") {
+                    Section {
                         TextField("Your first name", text: $firstName)
                             .textContentType(.givenName)
+                    } header: {
+                        Text("You")
+                    } footer: {
+                        Text("First names and emoji are all you need.")
                     }
 
                     Section {
@@ -221,6 +232,20 @@ struct CreateHouseholdView: View {
     CreateHouseholdView()
         .environment(HouseholdStore.preview(household: nil))
         .environment(SessionStore(auth: .preview()))
+}
+
+#Preview("Dark") {
+    CreateHouseholdView()
+        .environment(HouseholdStore.preview(household: nil))
+        .environment(SessionStore(auth: .preview()))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Largest text") {
+    CreateHouseholdView()
+        .environment(HouseholdStore.preview(household: nil))
+        .environment(SessionStore(auth: .preview()))
+        .dynamicTypeSize(.accessibility2)
 }
 
 #Preview("Terms to agree to first") {

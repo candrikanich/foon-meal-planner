@@ -168,6 +168,7 @@ enum OnboardingShowcase {
     // MARK: - Copy
 
     static var title: String { String(localized: "What Foon does for you") }
+    static var tagline: String { String(localized: "Less deciding. More dinner.") }
     static var intro: String {
         String(localized: "Two ways Foon takes work off your plate, with your own dinners. Try one, or skip ahead.")
     }
@@ -206,12 +207,14 @@ enum OnboardingShowcase {
     static var rescueExample: String { String(localized: "From your dinners, for tonight. Your plan stays as it is.") }
 
     static var showMe: String { String(localized: "Show me") }
+    /// Under both cards: what's shown here suggests, and the family still decides.
+    static var inCharge: String { String(localized: "You stay in charge. Swap or lock any night.") }
 
     /// Everything the step can say, for the test that keeps "AI" out of it. The wait is the share sheet's own card.
     static var allCopy: [String] {
-        [title, intro, recipeTitle, recipeBody, recipeOnThisPhone, recipeWhenReady, recipeFamilyCanHelp, recipeShared,
+        [title, tagline, intro, recipeTitle, recipeBody, recipeOnThisPhone, recipeWhenReady, recipeFamilyCanHelp, recipeShared,
          recipeLands, recipeFallback, recipeExample, rescueTitle, rescueBody, rescueOnThisPhone,
-         rescueEveryPhone, rescueExample, showMe, continueTitle(tried: false), continueTitle(tried: true)]
+         rescueEveryPhone, rescueExample, showMe, inCharge, continueTitle(tried: false), continueTitle(tried: true)]
             + TidyProgress.Stage.allCases.map(TidyProgress.message) + [TidyProgress.detail]
     }
 }

@@ -113,6 +113,7 @@ struct StepFooter: View {
 private struct FamilyStep: View {
     @Environment(HouseholdStore.self) private var household
     @State private var adding = false
+    @State private var editing: Member?
     let onNext: () -> Void
 
     var body: some View {
@@ -120,7 +121,15 @@ private struct FamilyStep: View {
             Group {
                 Section {
                     ForEach(household.visibleMembers) { member in
-                        MemberRow(member: member, isYou: member.userID == household.userID)
+                        Button { editing = member } label: {
+                            HStack(spacing: Spacing.m) {
+                                MemberRow(member: member, isYou: member.userID == household.userID)
+                                Text("Edit").font(.foonBody).foregroundStyle(Palette.paprika)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens their details to change them")
                     }
                     Button("Add someone", systemImage: "person.badge.plus") { adding = true }
                 } footer: {
@@ -133,6 +142,7 @@ private struct FamilyStep: View {
         .navigationTitle("Who's at your table?")
         .safeAreaInset(edge: .bottom) { StepFooter(primary: String(localized: "Next"), onPrimary: onNext) }
         .sheet(isPresented: $adding) { MemberEditorView(member: nil) }
+        .sheet(item: $editing) { member in MemberEditorView(member: member) }
     }
 }
 
