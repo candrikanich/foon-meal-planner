@@ -802,6 +802,9 @@
     "A meal from your library, or something simple like salad or garlic bread" : {
 
     },
+    "A name is enough to start." : {
+
+    },
     "A note (optional)" : {
 
     },
@@ -848,6 +851,9 @@
 
     },
     "A removed meal" : {
+
+    },
+    "A starting point, not a rulebook." : {
 
     },
     "AI runs on your family's own devices, with Apple's on-device model, and a device that can run it sends nothing for AI. One that can't sends a dish's recipe lines through Foon's servers to a planner's device in your family that can, and only when a planner adds the dish." : {
@@ -4608,6 +4614,9 @@
 
     },
     "The old address stops working. Anyone forwarding to it will need the new one." : {
+
+    },
+    "The original link stays with the dish." : {
 
     },
     "The purchase didn't go through, and you haven't been charged. Try again in a moment." : {

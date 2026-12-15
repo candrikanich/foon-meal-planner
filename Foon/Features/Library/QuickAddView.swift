@@ -16,6 +16,12 @@ struct QuickAddView: View {
 
     private var parsed: [ParsedIngredient] { IngredientParser.parse(ingredients) }
 
+    /// Live, from what's typed: nobody should have to add a dish to find out what's in it.
+    private var allergies: AllergyCheck {
+        DraftAllergies.check(ingredients: parsed.map(\.name), library: library.meals, members: library.allergies,
+                             lookup: library.lookup)
+    }
+
     private var suggestions: [String] {
         IngredientAutocomplete.suggestions(whileTyping: ingredients, from: library.ingredientNames)
     }
@@ -24,11 +30,15 @@ struct QuickAddView: View {
         NavigationStack {
             Form {
                 Group {
+                    DraftAllergySection(check: allergies)
+
                     Section {
                         TextField("Meal name", text: $name)
                             .focused($focus, equals: .name)
                             .submitLabel(.next)
                             .onSubmit { focus = .ingredients }
+                    } header: {
+                        Text("A name is enough to start.")
                     }
 
                     Section {
@@ -95,9 +105,16 @@ struct QuickAddView: View {
     }
 }
 
-#Preview {
+@MainActor @ViewBuilder
+private func quickAddPreview() -> some View {
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
     QuickAddView(onAdded: { _ in })
         .environment(library)
         .task { await library.load(members: Member.sampleFamily) }
 }
+
+#Preview { quickAddPreview() }
+
+#Preview("Dark") { quickAddPreview().preferredColorScheme(.dark) }
+
+#Preview("AX2") { quickAddPreview().dynamicTypeSize(.accessibility2) }

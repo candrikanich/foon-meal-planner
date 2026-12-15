@@ -14,6 +14,11 @@ struct CatalogBrowserView: View {
                     if let message = library.errorMessage {
                         Text(message).font(.foonBody).foregroundStyle(.red)
                     }
+                    if !library.catalog.isEmpty {
+                        Text("A starting point, not a rulebook.")
+                            .font(.foonBody)
+                            .foregroundStyle(.secondary)
+                    }
                     ForEach(library.catalogSections) { section in
                         Section(section.category) {
                             ForEach(section.dishes) { dish in
@@ -46,7 +51,7 @@ struct CatalogBrowserView: View {
     }
 }
 
-/// A starter dish with its first few ingredients and an Add button, or a check once it's in the library.
+/// A starter dish with its first few ingredients, its allergy flags, and an Add button, or a check once it's in the library.
 struct CatalogDishRow: View {
     @Environment(LibraryStore.self) private var library
     let dish: CatalogDish
@@ -62,6 +67,8 @@ struct CatalogDishRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
+                AllergyChips(check: DraftAllergies.check(catalog: dish, members: library.allergies,
+                                                         lookup: library.lookup))
             }
             Spacer(minLength: 0)
             trailing
@@ -84,9 +91,18 @@ struct CatalogDishRow: View {
     }
 }
 
-#Preview {
+@MainActor @ViewBuilder
+private func catalogPreview(canAdd: Bool = true) -> some View {
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
-    CatalogBrowserView(canAdd: true)
+    CatalogBrowserView(canAdd: canAdd)
         .environment(library)
         .task { await library.load(members: Member.sampleFamily) }
 }
+
+#Preview { catalogPreview() }
+
+#Preview("Member") { catalogPreview(canAdd: false) }
+
+#Preview("Dark") { catalogPreview().preferredColorScheme(.dark) }
+
+#Preview("AX2") { catalogPreview().dynamicTypeSize(.accessibility2) }
