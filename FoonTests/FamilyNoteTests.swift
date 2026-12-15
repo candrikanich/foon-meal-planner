@@ -35,6 +35,33 @@ struct FamilyNoteTests {
                 == "They were out; got corn tortillas; \(why)", "the newest first, and the line keeps saying why")
     }
 
+    @Test func stackedFamilyNotesNeverCutTheAllergyNote() throws {
+        let allergy = "Check: dairy (Nora)"
+        var line: String? = ListNotes.merged(existing: allergy, incoming: "Couldn't find it last trip")
+        var added = 0
+        while true {
+            let note = "Trip \(added): " + String(repeating: "x", count: 100)
+            guard ListNotes.fits(note, after: line) else { break }
+            line = ListNotes.merged(existing: line, incoming: note)
+            added += 1
+            #expect(added < 10, "it must stop")
+        }
+        #expect(added >= 2, "a few notes fit before it's full")
+        let final = try #require(line)
+        #expect(final.count <= ListNotes.limit)
+        #expect(final.contains(allergy), "the oldest text is whole")
+        #expect(final.contains("Couldn't find it last trip"))
+        #expect(final.hasSuffix("Couldn't find it last trip; " + allergy), "the older text stays at the end, uncut")
+    }
+
+    @Test func aNoteThatWouldCrowdOutTheLineIsRefused() {
+        let existing = String(repeating: "a", count: 300)
+        #expect(!ListNotes.fits(String(repeating: "b", count: 120), after: existing))
+        #expect(ListNotes.fits("short", after: existing))
+        #expect(ListNotes.fits("anything", after: nil))
+        #expect(ListNotes.fits("aaa", after: existing), "already said, nothing added")
+    }
+
     @Test func theRowOffersItOnlyWhileItIsSetAsideForNextTime() {
         let item = UUID()
         let line = ListEntry(lineID: UUID(), itemID: item, name: "Tortillas", list: .quick, urgency: .whenever, quantity: nil,

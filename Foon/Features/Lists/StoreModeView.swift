@@ -111,7 +111,7 @@ struct StoreModeView: View {
                 }
             }
             .sheet(item: $noting) { entry in
-                FamilyNoteSheet(itemName: entry.name) { note in
+                FamilyNoteSheet(itemName: entry.name, existingNote: entry.lineNote) { note in
                     Task { await sync?.addToList(itemID: entry.itemID, list: .quick, note: note) }
                 }
             }

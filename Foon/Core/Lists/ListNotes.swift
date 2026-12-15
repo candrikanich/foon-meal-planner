@@ -28,6 +28,13 @@ enum ListNotes {
         return oneLine.isEmpty ? nil : String(oneLine.prefix(familyNoteLimit))
     }
 
+    /// Whether `note` can join what the line already says without `merged` cutting anything. It cuts the oldest text, which is
+    /// where an allergy note sits, so a family note that wouldn't fit is not added (#405).
+    static func fits(_ note: String, after existing: String?) -> Bool {
+        guard let existing, !existing.contains(note) else { return true }
+        return (note + "; " + existing).unicodeScalars.count <= limit
+    }
+
     /// Whether a line with this note already says what `note` would add.
     static func covers(_ existing: String?, _ note: String?) -> Bool {
         guard let note else { return true }

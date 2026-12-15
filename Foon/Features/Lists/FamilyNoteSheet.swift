@@ -4,12 +4,15 @@ import SwiftUI
 /// to the line like any note, so it queues with the trip when there's no signal.
 struct FamilyNoteSheet: View {
     let itemName: String
+    /// What the line already says, so a note that would push it past the limit (and cut an allergy note) isn't saved.
+    let existingNote: String?
     let onSend: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var typed = ""
     @FocusState private var focused: Bool
 
     private var note: String? { ListNotes.familyNote(typed) }
+    private var isFull: Bool { note.map { !ListNotes.fits($0, after: existingNote) } ?? false }
 
     var body: some View {
         NavigationStack {
@@ -24,7 +27,11 @@ struct FamilyNoteSheet: View {
                 } header: {
                     Text("A note for the family about \(itemName)")
                 } footer: {
-                    Text("\(typed.count) of \(ListNotes.familyNoteLimit). It shows on the quick list, where everyone can see it.")
+                    if isFull {
+                        Text("This item's note is full.").foregroundStyle(Palette.caution)
+                    } else {
+                        Text("\(typed.count) of \(ListNotes.familyNoteLimit). It shows on the quick list, where everyone can see it.")
+                    }
                 }
             }
             .navigationTitle("Let the family know")
@@ -38,7 +45,7 @@ struct FamilyNoteSheet: View {
                         if let note { onSend(note) }
                         dismiss()
                     }
-                    .disabled(note == nil)
+                    .disabled(note == nil || isFull)
                 }
             }
             .onAppear { focused = true }
@@ -49,6 +56,6 @@ struct FamilyNoteSheet: View {
     }
 }
 
-#Preview { FamilyNoteSheet(itemName: "Tortillas") { _ in } }
-#Preview("Dark") { FamilyNoteSheet(itemName: "Tortillas") { _ in }.preferredColorScheme(.dark) }
-#Preview("AX2") { FamilyNoteSheet(itemName: "Tortillas") { _ in }.dynamicTypeSize(.accessibility2) }
+#Preview { FamilyNoteSheet(itemName: "Tortillas", existingNote: nil) { _ in } }
+#Preview("Dark") { FamilyNoteSheet(itemName: "Tortillas", existingNote: nil) { _ in }.preferredColorScheme(.dark) }
+#Preview("AX2") { FamilyNoteSheet(itemName: "Tortillas", existingNote: nil) { _ in }.dynamicTypeSize(.accessibility2) }
