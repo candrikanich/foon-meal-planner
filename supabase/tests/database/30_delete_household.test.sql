@@ -62,6 +62,8 @@ insert into public.members (id, household_id, first_name, role, guardian, age_gr
   ('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a0', 'Gran', 'member', false, 'adult', null),
   ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b0', 'Carol', 'planner', true, 'adult',
    'c0000000-0000-0000-0000-00000000000c');
+insert into public.member_away_dates (household_id, member_id, first_night, last_night) values
+  ('00000000-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-0000000000a3', '2026-12-20', '2026-12-27');
 insert into public.member_allergies (household_id, member_id, category) values
   ('00000000-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-0000000000a3', 'eggs');
 insert into public.items (id, household_id, canonical_name) values
