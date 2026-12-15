@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// One night in full: what's for dinner, who's home, effort, and the lock. Planners change it; everyone sees it.
+/// One night in full: what's for dinner and its allergy flags, who's home, effort, and the lock. Planners change it;
+/// everyone sees it. Tonight's dish can be cooked from here. Swap sits beside More, which holds what's used now
+/// and then (#385).
 struct NightDetailView: View {
     @Environment(WeekStore.self) private var week
     @Environment(HouseholdStore.self) private var household
@@ -18,8 +20,7 @@ struct NightDetailView: View {
     @State private var startingPoll = false
     @State private var rescuing = false
     @State private var pollStarted = false
-
-    private static let efforts: [NightEffort] = [.normal, .rushed, .full, .event]
+    @State private var cooking: LibraryMeal?
 
     private var night: WeekNight? { week.week?.nights.first { $0.id == nightID } }
 
@@ -37,42 +38,42 @@ struct NightDetailView: View {
         }
     }
 
+    private var settings: HouseholdSettings { household.household?.planningSettings ?? HouseholdSettings() }
+
+    private func isTonight(_ night: WeekNight) -> Bool { night.date == week.todayDay }
+
     /// Tonight, before dinner's logged: what can we make, for anyone, and a vote when there are at least two people
     /// to ask. One poll at a time: an open one is on This Week.
-    @ViewBuilder
-    private func tonightSection(_ night: WeekNight) -> some View {
+    private func actions(_ night: WeekNight) -> TonightSheet.Actions {
         let logged = dinnerStore.logs.contains(where: { $0.nightID == night.id })
-        let settings = household.household?.planningSettings ?? HouseholdSettings()
         let offersRescue = TonightRescue.offers(night: night, logged: logged,
                                                 isAway: night.readsAway(in: settings.awayDates, today: week.todayDay),
                                                 today: week.todayDay)
-        let offersPoll = polls != nil && night.date == week.todayDay && !logged
+        let offersPoll = polls != nil && isTonight(night) && !logged
             && polls?.poll(for: night.id)?.isOpen(at: .now) != true
             && PollRules.voters(on: night, members: household.visibleMembers).count >= 2
-        if offersRescue || offersPoll {
-            Section {
-                if offersRescue {
-                    Button("What can we make?", systemImage: "lifepreserver") { rescuing = true }
-                        .tint(Palette.paprika)
-                        .accessibilityHint("Shows a few quick ideas from what's in the house")
-                }
-                if offersPoll {
-                    Button("Vote on dinner", systemImage: "checklist") { startingPoll = true }
-                        .tint(Palette.paprika)
-                }
-            } footer: {
-                if offersPoll {
-                    Text("Plans fell through? Start a quick vote on what's for dinner.")
-                } else {
-                    Text("Plans fell through? See what you can make in the time there is.")
-                }
-            }
-        }
+        let nights = week.week?.nights ?? []
+        let isDoubled = DoubleIt.leftoversNight(of: night, in: nights) != nil
+            || nights.contains { $0.id == night.leftoversFrom }
+        let canDouble = week.layout.map { DoubleIt.canDouble(night, in: $0) } ?? false
+        let hasSteps = TonightSheet.hasRecipe(night, meal: night.mealID.flatMap(library.meal))
+        return TonightSheet.actions(canPlan: canPlan, isTonight: isTonight(night), dishHasSteps: hasSteps,
+                                    offersRescue: offersRescue, offersPoll: offersPoll, canDouble: canDouble,
+                                    isDoubled: isDoubled)
+    }
+
+    /// The night card's allergy lines, from the card's own model, for whoever's home.
+    private func warnings(_ night: WeekNight) -> [String] {
+        let model = WeekStore.planCard(for: night, nights: week.week?.nights ?? [], members: household.visibleMembers,
+                                       library: library.meals, allergies: library.allergies, settings: settings,
+                                       today: week.todayDay, minuteNow: settings.minuteOfDay(),
+                                       isAway: night.readsAway(in: settings.awayDates, today: week.todayDay),
+                                       lookup: library.lookup)
+        return TonightSheet.warnings(model.badges)
     }
 
     private func isBusy(_ night: WeekNight) -> Bool {
-        let settings = household.household?.planningSettings ?? HouseholdSettings()
-        return calendarBusy?.suggestions(nights: week.week?.nights ?? [], settings: settings).contains(night.id) == true
+        calendarBusy?.suggestions(nights: week.week?.nights ?? [], settings: settings).contains(night.id) == true
     }
 
     /// Calendar awareness (#64): the same suggestion as the card, accepted through the usual effort change.
@@ -91,81 +92,71 @@ struct NightDetailView: View {
     }
 
     private func form(_ night: WeekNight) -> some View {
-        Form {
+        let shown = actions(night)
+        return Form {
             Group {
                 Section {
-                    dinner(night)
-                    if let time = night.dinnerTime {
-                        LabeledContent("Dinner at", value: String(time.prefix(5)))
-                    }
-                    if canPlan {
-                        Button("Swap", systemImage: "arrow.triangle.2.circlepath") { swapping = true }
-                            .tint(Palette.paprika)
-                            .disabled(week.isBuilding)
+                    NightDishCard(dish: dishCard(night), warnings: warnings(night), startCooking: shown.startCooking
+                                  ? { cooking = night.mealID.flatMap(library.meal) } : nil)
+                    // The dish opens its recipe for whoever's cooking (#267); one gone from the library has none.
+                    if let mealID = night.mealID, library.meal(mealID) != nil {
+                        NavigationLink("Meal detail") { MealDetailView(mealID: mealID, canEdit: canPlan) }
+                            .accessibilityHint(String(localized: "Opens the recipe"))
                     }
                 } header: {
                     Text(DayCardText.dateLabel(for: night.date))
                 }
 
-                tonightSection(night)
-
-                NightClaimSection(night: night, canPlan: canPlan)
-
-                dinnerJobs(night)
-
-                cookOnceEatTwice(night)
+                if shown.swap || !shown.more.isEmpty {
+                    actionRow(night, actions: shown)
+                }
 
                 Section {
-                    if canPlan {
-                        Picker("Effort", selection: Binding(
-                            get: { night.effort },
-                            set: { effort in Task { await week.setEffort(effort, nightID: night.id) } }
-                        )) {
-                            ForEach(Self.efforts, id: \.self) { Text(DayCardText.effortLabel($0)).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        busySuggestion(night)
-                    } else {
-                        Text(DayCardText.effortLabel(night.effort))
-                    }
+                    WhoIsHomeGrid(people: household.visibleMembers.compactMap { member in
+                        night.attendance[member.id].map { WhoIsHomeGrid.Person(member: member, home: $0) }
+                    }, onToggle: canPlan ? { member in
+                        Task { await week.toggleAttendance(nightID: night.id, memberID: member.id) }
+                    } : nil)
                 } header: {
-                    Text("Effort")
+                    Text("Who's home")
                 } footer: {
-                    if canPlan, isBusy(night) {
-                        Text("Your calendar has plans around dinner. Nothing changes unless you tap.")
-                    }
+                    if canPlan { Text("Tap someone to change it.") }
                 }
 
-                Section("Who's home") {
-                    ForEach(household.visibleMembers.filter { night.attendance[$0.id] != nil }) { member in
-                        let home = night.attendance[member.id] ?? false
-                        if canPlan {
-                            Toggle(isOn: Binding(
-                                get: { home },
-                                set: { _ in Task { await week.toggleAttendance(nightID: night.id, memberID: member.id) } }
-                            )) {
-                                Label { Text(member.firstName) } icon: { MemberAvatar(member: member, size: 28) }
-                            }
-                        } else {
-                            LabeledContent {
-                                Text(home ? "Home" : "Out")
-                            } label: {
-                                Label { Text(member.firstName) } icon: { MemberAvatar(member: member, size: 28) }
-                            }
-                        }
+                Section {
+                    LabeledContent("Effort") {
+                        EffortMenu(effort: night.effort, onChange: canPlan ? { effort in
+                            Task { await week.setEffort(effort, nightID: night.id) }
+                        } : nil)
                     }
-                }
-
-                if canPlan {
-                    Section {
+                    if canPlan { busySuggestion(night) }
+                    if let time = night.dinnerTime {
+                        LabeledContent("Dinner at", value: String(time.prefix(5)))
+                    }
+                    if canPlan {
                         Toggle("Lock this night", isOn: Binding(
                             get: { night.locked },
                             set: { _ in Task { await week.toggleLock(nightID: night.id) } }
                         ))
-                    } footer: {
-                        Text("Build my week and shuffles leave locked nights as they are.")
+                    }
+                } header: {
+                    Text("Dinner plan")
+                } footer: {
+                    if canPlan {
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            if isBusy(night) {
+                                Text("Your calendar has plans around dinner. Nothing changes unless you tap.")
+                            }
+                            Text("Build my week and shuffles leave locked nights as they are.")
+                        }
                     }
                 }
+
+                NightClaimSection(night: night, canPlan: canPlan)
+
+                doubledNote(night)
+
+                dinnerJobs(night)
 
                 NightChangesSection(night: night, canPlan: canPlan) { await syncIdeas(undone: night.id) }
 
@@ -197,6 +188,24 @@ struct NightDetailView: View {
         }) {
             RescueSheet(nightID: nightID) { pollStarted = true }
         }
+        .confirmationDialog("Which night for the leftovers?", isPresented: $choosingLeftovers,
+                            titleVisibility: .visible) {
+            ForEach(week.layout.map { DoubleIt.choices(for: night, in: $0) } ?? []) { later in
+                Button(leftoversChoice(later)) {
+                    Task {
+                        if await week.doubleIt(nightID: night.id, leftoversNightID: later.id) { await syncIdeas() }
+                        await activity?.load()
+                    }
+                }
+            }
+        } message: {
+            Text(DoubleIt.listNote(approved: week.week?.approvedAt != nil))
+        }
+        #if os(iOS)
+        .fullScreenCover(item: $cooking) { meal in cookMode(meal, night: night) }
+        #else
+        .sheet(item: $cooking) { meal in cookMode(meal, night: night) }
+        #endif
         // Again when the swap sheet closes, by when its write has landed. The pick shows before it does.
         .task(id: swapping) {
             if !swapping { await activity?.load() }
@@ -226,30 +235,13 @@ struct NightDetailView: View {
         }
     }
 
-    /// Everyone sees what's doubled and where the leftovers are; planners double a dish or undo it.
+    /// Everyone sees what's doubled and where the leftovers are. Double it and its Undo are under More.
     @ViewBuilder
-    private func cookOnceEatTwice(_ night: WeekNight) -> some View {
+    private func doubledNote(_ night: WeekNight) -> some View {
         let nights = week.week?.nights ?? []
-        let later = DoubleIt.leftoversNight(of: night, in: nights)
-        let source = nights.first { $0.id == night.leftoversFrom }
-        if later != nil || source != nil {
+        if let later = DoubleIt.leftoversNight(of: night, in: nights) {
             Section {
-                if let later {
-                    Text(DoubleIt.doubledText(leftoversOn: later, today: week.todayDay))
-                } else if let note = source.flatMap({ DoubleIt.leftoversNote(from: $0) }) {
-                    Text(note)
-                }
-                if canPlan {
-                    Button("Undo Double it", systemImage: "arrow.uturn.backward") {
-                        Task {
-                            if await week.undoDouble(nightID: night.id) { await syncIdeas() }
-                            await activity?.load()
-                        }
-                    }
-                    .tint(Palette.paprika)
-                    .disabled(week.isBuilding)
-                    .accessibilityHint("Goes back to what the leftovers night held, and the regular amounts")
-                }
+                Text(DoubleIt.doubledText(leftoversOn: later, today: week.todayDay))
             } header: {
                 Text("Cook once, eat twice")
             } footer: {
@@ -257,34 +249,79 @@ struct NightDetailView: View {
                     Text("Update the list on This Week after undoing, to go back to the regular amounts.")
                 }
             }
-        } else if canPlan, let layout = week.layout, DoubleIt.canDouble(night, in: layout) {
-            let choices = DoubleIt.choices(for: night, in: layout)
+        } else if let source = nights.first(where: { $0.id == night.leftoversFrom }),
+                  let note = DoubleIt.leftoversNote(from: source) {
             Section {
-                Button("Double it", systemImage: "square.on.square") { choosingLeftovers = true }
-                    .tint(Palette.paprika)
-                    .disabled(week.isBuilding || choices.isEmpty)
-                    .confirmationDialog("Which night for the leftovers?", isPresented: $choosingLeftovers,
-                                        titleVisibility: .visible) {
-                        ForEach(choices) { later in
-                            Button(leftoversChoice(later)) {
-                                Task {
-                                    if await week.doubleIt(nightID: night.id, leftoversNightID: later.id) {
-                                        await syncIdeas()
-                                    }
-                                    await activity?.load()
-                                }
-                            }
-                        }
-                    } message: {
-                        Text(DoubleIt.listNote(approved: week.week?.approvedAt != nil))
-                    }
+                Text(note)
             } header: {
                 Text("Cook once, eat twice")
             } footer: {
-                Text(choices.isEmpty ? "No later night this week can take the leftovers."
-                                     : "Cook twice as much, and plan a night off later this week.")
+                if canPlan, week.week?.approvedAt != nil {
+                    Text("Update the list on This Week after undoing, to go back to the regular amounts.")
+                }
             }
         }
+    }
+
+    /// Swap beside More, as two pills under the dish.
+    private func actionRow(_ night: WeekNight, actions: TonightSheet.Actions) -> some View {
+        HStack(spacing: Spacing.s) {
+            if actions.swap {
+                Button("Swap", systemImage: "arrow.triangle.2.circlepath") { swapping = true }
+                    .buttonStyle(.pill(.tinted))
+                    .disabled(week.isBuilding)
+            }
+            if !actions.more.isEmpty {
+                Menu {
+                    ForEach(actions.more, id: \.self) { item in moreButton(item, night: night) }
+                } label: {
+                    Label("More", systemImage: "ellipsis")
+                }
+                .menuStyle(.button)
+                .buttonStyle(.pill(.tinted))
+            }
+            Spacer(minLength: 0)
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
+    }
+
+    @ViewBuilder
+    private func moreButton(_ item: TonightSheet.MoreAction, night: WeekNight) -> some View {
+        switch item {
+        case .rescue:
+            Button("What can we make?", systemImage: "lifepreserver") { rescuing = true }
+                .accessibilityHint("Shows a few quick ideas from what's in the house")
+        case .poll:
+            Button("Vote on dinner", systemImage: "checklist") { startingPoll = true }
+                .accessibilityHint("Starts a quick vote on what's for dinner")
+        case .doubleIt:
+            let none = week.layout.map { DoubleIt.choices(for: night, in: $0).isEmpty } ?? true
+            Button(none ? "Double it: no later night is free" : "Double it", systemImage: "square.on.square") {
+                choosingLeftovers = true
+            }
+            .disabled(week.isBuilding || none)
+            .accessibilityHint("Cook twice as much, and plan a night off later this week")
+        case .undoDouble:
+            Button("Undo Double it", systemImage: "arrow.uturn.backward") {
+                Task {
+                    if await week.undoDouble(nightID: night.id) { await syncIdeas() }
+                    await activity?.load()
+                }
+            }
+            .disabled(week.isBuilding)
+            .accessibilityHint("Goes back to what the leftovers night held, and the regular amounts")
+        }
+    }
+
+    /// Cook mode for tonight's dish: its flags and serving notes for who's home.
+    private func cookMode(_ meal: LibraryMeal, night: WeekNight) -> some View {
+        CookModeView(meal: meal,
+                     allergies: CookAllergies.check(meal: meal, tonight: night, library: library.meals,
+                                                    allergies: library.allergies, lookup: library.lookup),
+                     servingNotes: ServingNotes.lines(library.servingNotes, mealID: meal.id, home: night.home,
+                                                      members: household.visibleMembers),
+                     notesAreTonight: true)
     }
 
     private func leftoversChoice(_ later: WeekNight) -> String {
@@ -300,26 +337,12 @@ struct NightDetailView: View {
                           undoneNight: undone)
     }
 
-    @ViewBuilder
-    private func dinner(_ night: WeekNight) -> some View {
+    private func dishCard(_ night: WeekNight) -> NightDishCard.Dish {
         if let mealID = night.mealID, let name = night.mealName {
-            let dish = VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(name).font(.foonTitle)
-                if let sides = DayCardText.sidesLabel(library.meal(mealID).map(library.sideNames(for:)) ?? []) {
-                    Text(sides).font(.foonCaption).foregroundStyle(.secondary)
-                }
-            }
-            // The dish opens its recipe for whoever's cooking (#267); one gone from the library stays plain text.
-            if library.meal(mealID) != nil {
-                NavigationLink { MealDetailView(mealID: mealID, canEdit: canPlan) } label: { dish }
-                    .accessibilityHint(String(localized: "Opens the recipe"))
-            } else {
-                dish
-            }
-        } else if let pick = night.quickPick {
-            Text(DayCardText.quickPickLabel(pick)).font(.foonTitle)
-        } else {
-            Text("Nothing planned yet").foregroundStyle(.secondary)
+            return .meal(name: name,
+                         sides: DayCardText.sidesLabel(library.meal(mealID).map(library.sideNames(for:)) ?? []))
         }
+        if let pick = night.quickPick { return .quickPick(DayCardText.quickPickLabel(pick)) }
+        return .nothing
     }
 }
