@@ -49,7 +49,6 @@ struct TonightPollSection: View {
         let voters = PollRules.voters(on: night, members: household.visibleMembers)
         let candidates = PollRules.votesAs(voters: voters, me: household.me)
         let voter = candidates.first { $0.id == votingAs } ?? candidates.first
-        let counts = PollRules.counts(poll, voters: voters)
         let myChoice = voter.flatMap { voter in poll.votes.first { $0.memberID == voter.id }?.choice }
         return VStack(alignment: .leading, spacing: 12) {
             Text("What's for dinner tonight?")
@@ -67,7 +66,7 @@ struct TonightPollSection: View {
                 .tint(Palette.paprika)
             }
             ForEach(poll.options.indices, id: \.self) { index in
-                optionRow(poll.options[index], count: counts[index], isChosen: myChoice == index, night: night,
+                optionRow(poll.options[index], line: PollRules.voterLine(poll, option: index, voters: voters), isChosen: myChoice == index, night: night,
                           canVote: voter != nil && !polls.isWorking) {
                     guard let voter else { return }
                     Task { await polls.vote(poll, memberID: voter.id, option: index) }
@@ -92,7 +91,7 @@ struct TonightPollSection: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(Palette.cardSurface))
     }
 
-    private func optionRow(_ option: TonightPoll.Option, count: Int, isChosen: Bool, night: WeekNight, canVote: Bool,
+    private func optionRow(_ option: TonightPoll.Option, line: PollRules.VoterLine, isChosen: Bool, night: WeekNight, canVote: Bool,
                            vote: @escaping () -> Void) -> some View {
         let allergies = allergyCheck(option, night: night)
         return Button(action: vote) {
@@ -102,10 +101,15 @@ struct TonightPollSection: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(option.title).font(.foonBody).foregroundStyle(Palette.ink)
+                    if let text = line.text {
+                        Text(text).font(.foonCaption).foregroundStyle(.secondary)
+                    }
                     AllergyChips(check: allergies)
                 }
                 Spacer(minLength: 0)
-                Text(count, format: .number).font(.foonCaption).foregroundStyle(.secondary)
+                if line.text == nil {
+                    Text(0, format: .number).font(.foonCaption).foregroundStyle(.secondary)
+                }
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -113,7 +117,7 @@ struct TonightPollSection: View {
         .buttonStyle(.plain)
         .disabled(!canVote)
         .accessibilityLabel(SwapRow.label(option.title, allergies: allergies,
-                                          details: [String(localized: "\(count) votes", comment: "Tonight poll, VoiceOver: votes for an option")]))
+                                          details: [line.spoken]))
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
@@ -137,7 +141,7 @@ struct TonightPollSection: View {
             }
             if settled == nil {
                 ForEach(winners.indices, id: \.self) { index in
-                    winnerRow(winners[index], isTie: winners.count > 1, poll: poll, night: night, polls: polls)
+                    winnerRow(winners[index], line: voterLine(for: winners[index], in: poll, voters: voters), isTie: winners.count > 1, poll: poll, night: night, polls: polls)
                 }
                 if !winners.isEmpty, !canPlan {
                     Text("A planner can make it tonight's dinner.").font(.foonCaption).foregroundStyle(.secondary)
@@ -160,6 +164,11 @@ struct TonightPollSection: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(Palette.cardSurface))
     }
 
+    private func voterLine(for option: TonightPoll.Option, in poll: TonightPoll, voters: [Member]) -> PollRules.VoterLine {
+        let index = poll.options.firstIndex(of: option) ?? 0
+        return PollRules.voterLine(poll, option: index, voters: voters)
+    }
+
     private func headline(winners: [TonightPoll.Option], settled: TonightPoll.Option?) -> String {
         if let settled {
             return String(localized: "\(settled.title) it is.", comment: "Tonight poll: the winner is now tonight's dinner")
@@ -174,10 +183,13 @@ struct TonightPollSection: View {
     }
 
     @ViewBuilder
-    private func winnerRow(_ option: TonightPoll.Option, isTie: Bool, poll: TonightPoll, night: WeekNight, polls: PollStore) -> some View {
+    private func winnerRow(_ option: TonightPoll.Option, line: PollRules.VoterLine, isTie: Bool, poll: TonightPoll, night: WeekNight, polls: PollStore) -> some View {
         let allergies = allergyCheck(option, night: night)
         if isTie {
             Text(option.title).font(.foonBody).foregroundStyle(Palette.ink)
+        }
+        if let text = line.text {
+            Text(text).font(.foonCaption).foregroundStyle(.secondary)
         }
         AllergyChips(check: allergies)
         if canPlan {
@@ -264,20 +276,44 @@ struct TonightPollRefresh: ViewModifier {
     }
 }
 
-#Preview {
-    let household = HouseholdStore.preview()
-    let week = WeekStore(householdID: Household.sample.id, client: .preview(started: true))
-    return ScrollView {
-        TonightPollSection().padding()
-    }
-    .background(Palette.cream)
-    .environment(PollStore(client: .preview))
-    .environment(household)
-    .environment(week)
-    .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
-    .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
-    .task {
-        await household.load()
-        await week.load(settings: HouseholdSettings())
+/// A poll with votes from the sample family, open until `closesIn` seconds from now.
+private struct PollPreview: View {
+    var closesIn: TimeInterval = 600
+    @State private var household = HouseholdStore.preview()
+    @State private var week = WeekStore(householdID: Household.sample.id, client: .preview(started: true))
+    @State private var polls = PollStore(client: .preview)
+
+    var body: some View {
+        ScrollView {
+            TonightPollSection().padding()
+        }
+        .background(Palette.cream)
+        .environment(polls)
+        .environment(household)
+        .environment(week)
+        .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
+        .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
+        .task {
+            await household.load()
+            await week.load(settings: HouseholdSettings())
+            guard let tonight = week.week?.nights.first(where: { $0.date == week.todayDay }) else { return }
+            let family = household.members
+            let votes = [(0, 1), (1, 1), (4, 0)].compactMap { index, choice in
+                family.indices.contains(index) ? TonightPoll.Vote(memberID: family[index].id, choice: choice) : nil
+            }
+            let poll = TonightPoll(nightID: tonight.id, options: [.init(quickPick: .takeout), .init(quickPick: .leftovers),
+                                                                  .init(quickPick: .freezerRaid)],
+                                   closesAt: .now.addingTimeInterval(closesIn), votes: votes)
+            polls = PollStore(client: PollClient(latest: { _ in poll }, start: { _, _, _ in }, vote: { _, _, _ in }, close: { _ in }))
+            await polls.load(nightID: tonight.id)
+        }
     }
 }
+
+#Preview("Open, light") { PollPreview() }
+
+#Preview("Open, dark") { PollPreview().preferredColorScheme(.dark) }
+
+#Preview("Open, largest text") { PollPreview().dynamicTypeSize(.accessibility2) }
+
+#Preview("Closed, largest text") { PollPreview(closesIn: -60).dynamicTypeSize(.accessibility2) }
