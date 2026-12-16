@@ -53,7 +53,7 @@ struct PlanChangeRow: View {
     }
 }
 
-/// A night's recent changes, for everyone; planners can undo the last one if it's still safe to.
+/// A night's recent changes, for everyone; planners can undo the last pick if it's still safe to, and anyone the last note.
 struct NightChangesSection: View {
     @Environment(PlanActivityStore.self) private var activity: PlanActivityStore?
     @Environment(HouseholdStore.self) private var household
@@ -79,7 +79,7 @@ struct NightChangesSection: View {
                     PlanChangeRow(line: PlanChangeText.line(change, members: household.members, today: today, calendar: calendar),
                                   at: change.createdAt)
                 }
-                if canPlan, let last = changes.first,
+                if canPlan, let last = PlanActivity.newestPickChange(in: changes),
                    PlanActivity.canUndo(last, on: night, nights: week.week?.nights ?? [],
                                         isLogged: dinner.log(for: night.id) != nil, away: settings.awayDates, today: today,
                                         library: library.meals) {
@@ -92,6 +92,18 @@ struct NightChangesSection: View {
                     .tint(Palette.paprika)
                     .disabled(week.isBuilding || week.undoing.contains(night.id))
                     .accessibilityHint("Puts back what this night held before its last change")
+                }
+                // Anyone may write a note, so anyone may take back the newest one.
+                if let note = PlanActivity.canUndoNote(changes, on: night, today: today) {
+                    Button(PlanChangeText.undoNoteTitle(note), systemImage: "arrow.uturn.backward") {
+                        Task {
+                            await week.undoNote(note)
+                            await activity?.load()
+                        }
+                    }
+                    .tint(Palette.paprika)
+                    .disabled(week.isBuilding || week.undoing.contains(night.id))
+                    .accessibilityHint("Puts the note back to what it said before")
                 }
             } header: {
                 Text("Recent changes")

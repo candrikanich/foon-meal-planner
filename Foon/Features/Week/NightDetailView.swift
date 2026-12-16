@@ -111,6 +111,8 @@ struct NightDetailView: View {
                     actionRow(night, actions: shown)
                 }
 
+                NightNoteSection(night: night)
+
                 Section {
                     WhoIsHomeGrid(people: household.visibleMembers.compactMap { member in
                         night.attendance[member.id].map { WhoIsHomeGrid.Person(member: member, home: $0) }

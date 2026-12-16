@@ -41,9 +41,9 @@ private enum DayCardPreview {
     static func night(_ offset: Int, effort: NightEffort = .normal, slot: DayCardModel.Slot,
                       badges: [DayCardModel.Badge] = [], locked: Bool = false, notes: [String] = [],
                       leftovers: String? = nil, cook: DayCardModel.Cook? = nil,
-                      jobs: [DayCardModel.JobLine] = []) -> DayCardModel {
+                      jobs: [DayCardModel.JobLine] = [], note: String? = nil) -> DayCardModel {
         DayCardModel(date: today.adding(days: offset), effort: effort, slot: slot, attendance: family, badges: badges,
-                     isLocked: locked, servingNotes: notes, leftoversNote: leftovers, cook: cook, jobs: jobs)
+                     isLocked: locked, servingNotes: notes, leftoversNote: leftovers, cook: cook, jobs: jobs, note: note)
     }
 
     static let tacos = night(0, effort: .rushed, slot: .meal(name: "Tacos", reason: "Nora's favorite",
@@ -56,6 +56,12 @@ private enum DayCardPreview {
                                 badges: [prepLine("Thaw tonight", start: 15 * 60, dinner: 18 * 60)],
                                 locked: true, notes: ["Nora: keep everything separate before mixing"])
     static let empty = night(2, slot: .empty)
+    static let tonightNote = night(0, slot: .meal(name: "Tacos", reason: nil, sides: ["rice"]),
+                                   cook: cook, note: "Dinner at Grandma's")
+    static let noted = night(3, slot: .meal(name: "Chili", reason: nil), note: "Nora has practice till 6, so eat at 6:30")
+    static let notedQuickPick = night(4, slot: .quickPick(.takeout), note: "Dinner at Grandma's")
+    static let longNote = night(3, slot: .meal(name: "Chili", reason: nil),
+                                note: String(repeating: "Everyone's at Grandma's for her birthday. ", count: 3).trimmingCharacters(in: .whitespaces))
     static let crab = night(3, effort: .event, slot: .meal(name: "Crab legs", reason: nil),
                             badges: [.request(from: "Nora"), .equipment("Usually uses a grill")])
     static let eatOut = night(4, effort: .event, slot: .quickPick(.eatOut), locked: true)
@@ -136,6 +142,29 @@ private enum DayCardPreview {
         Divider()
         DayCard(model: DayCardPreview.empty)
     }
+}
+
+#Preview("Notes: tonight, later, long") {
+    DayCardPreview.board {
+        DayCard(model: DayCardPreview.tonightNote, actions: DayCardPreview.actions, openRecipe: {}, openNight: {})
+        DayCardPreview.rows([DayCardPreview.noted, DayCardPreview.notedQuickPick, DayCardPreview.longNote])
+    }
+}
+
+#Preview("Notes, dark") {
+    DayCardPreview.board {
+        DayCard(model: DayCardPreview.tonightNote, openNight: {})
+        DayCardPreview.rows([DayCardPreview.noted, DayCardPreview.longNote])
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Notes, AX2") {
+    DayCardPreview.board {
+        DayCard(model: DayCardPreview.tonightNote, actions: DayCardPreview.actions, openNight: {})
+        DayCardPreview.rows([DayCardPreview.longNote])
+    }
+    .dynamicTypeSize(.accessibility2)
 }
 
 #Preview("Later nights, dark") {
