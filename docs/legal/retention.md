@@ -314,10 +314,12 @@ database.
 
 ## Data on your device
 
-Foon's offline copy is erased when you sign out or your household is gone. It holds the lists and the current week's plan (#419):
-each night's dish, effort, who's home, the family's note on it (without who wrote it), and any dinner job picks, with the time
-of the pull. Every pull replaces it, so what the server has cleared (a kid's note when their data goes) leaves the phone at its
-next sync. It holds no allergies and no member names: those are read from the server and kept only while the app is open.
+Foon's offline copy is erased when you sign out or your household is gone. It holds the lists, the reminder copy of the plan
+(this week and next, and last week for the recap, with who's home, check-ins, who's cooking and what was rated), and the
+current week's plan for This Week (#419): each night's dish, effort, who's home, the family's note on it (without who wrote
+it), and any dinner job picks, with the time of the pull. Every pull replaces it, so what the server has cleared (a kid's note
+when their data goes) leaves the phone at its next sync. It holds no allergies and no member names: those are read from the
+server and kept only while the app is open.
 Calendar times, receipt photos, dinner-memory photos and shared files are never stored by Foon's servers; see the
 Privacy Policy.
 

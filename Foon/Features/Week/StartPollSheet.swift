@@ -110,7 +110,7 @@ struct StartPollSheet: View {
                         Section("From the freezer") {
                             ForEach(freezerOffers, id: \.item.id) { offer in
                                 row(.freezer(offer.item.id), title: offer.meal.name,
-                                    allergies: SwapRow.allergyCheck(offer: offer, lookup: library.lookup))
+                                    allergies: SwapRow.allergyCheck(offer: offer, lookup: week.lookup(library.lookup)))
                             }
                         }
                     }
@@ -183,7 +183,7 @@ struct StartPollSheet: View {
     }
 
     private func allergyCheck(_ meal: LibraryMeal) -> AllergyCheck {
-        SwapRow.allergyCheck(meal, on: night, library: library.meals, allergies: library.allergies, lookup: library.lookup)
+        SwapRow.allergyCheck(meal, on: night, library: library.meals, allergies: library.allergies, lookup: week.lookup(library.lookup))
     }
 
     private func setClosing(_ choice: PollClosing.Choice) {

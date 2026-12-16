@@ -315,6 +315,101 @@ struct OfflineWeekTests {
         #expect(texts.count == 1, "never silently clean")
     }
 
+    // MARK: - What a failed save puts back
+
+    private func twoNightWeek(planID: UUID) -> Week {
+        Week(planID: planID, start: sunday, approvedAt: nil, nights: [1, 2].map { offset in
+            WeekNight(id: UUID(), date: sunday.adding(days: offset), effort: .normal, dinnerTime: nil, mealID: nil, mealName: nil,
+                      quickPick: .takeout, locked: false, attendance: [owen.id: true])
+        })
+    }
+
+    /// Pull at 5:00; a swap at 5:05 saved; the lock at 5:30 fails offline: tonight keeps the saved dish, not the 5:00 one.
+    @Test func aFailedSaveKeepsWhatAnEarlierSaveTookNotTheOlderPull() async throws {
+        let container = try SyncService.inMemoryContainer()
+        let planID = UUID()
+        let service = await pulledService(container, snapshot(planID: planID, nights: [night(planID: planID, offset: 1)]))
+        let week = twoNightWeek(planID: planID)
+        let online = Mutex(true)
+        let store = WeekStore(householdID: household, client: .fake(week: { _, _ in
+            if online.withLock({ $0 }) { return week }
+            throw URLError(.notConnectedToInternet)
+        }, setEffort: { _, _ in }, setLocked: { _, _ in throw URLError(.notConnectedToInternet) }),
+                              today: { sunday.adding(days: 1) }, now: { .now.addingTimeInterval(3_600) })
+        store.readOffline(from: service)
+        await store.load(settings: HouseholdSettings())
+        let tonight = week.nights[0].id
+        await store.setEffort(.full, nightID: tonight)
+        #expect(store.week?.nights[0].effort == .full)
+        online.withLock { $0 = false }
+        await store.toggleLock(nightID: tonight)
+        #expect(store.week?.nights[0].effort == .full, "the saved change stays, though the phone's pull is older")
+        #expect(store.week?.nights[0].locked == false, "the unsaved lock doesn't")
+        #expect(store.isShowingLastRead)
+    }
+
+    @Test func aFailedSaveWithNoCopyStillTakesTheUnsavedTapOffTheScreen() async throws {
+        let week = twoNightWeek(planID: UUID())
+        let online = Mutex(true)
+        let store = WeekStore(householdID: household, client: .fake(week: { _, _ in
+            if online.withLock({ $0 }) { return week }
+            throw URLError(.notConnectedToInternet)
+        }, setEffort: { _, _ in throw URLError(.notConnectedToInternet) }), today: { sunday.adding(days: 1) })
+        await store.load(settings: HouseholdSettings())
+        online.withLock { $0 = false }
+        await store.setEffort(.full, nightID: week.nights[0].id)
+        #expect(store.week == week)
+        #expect(store.isShowingLastRead && store.offlineAsOf != nil)
+    }
+
+    @Test func aCopyNewerThanTheLastReadWins() async throws {
+        let container = try SyncService.inMemoryContainer()
+        let planID = UUID()
+        let service = await pulledService(container, snapshot(planID: planID, nights: [night(planID: planID, offset: 1)]))
+        let stale = twoNightWeek(planID: UUID())
+        let online = Mutex(true)
+        let store = WeekStore(householdID: household, client: .fake(week: { _, _ in
+            if online.withLock({ $0 }) { return stale }
+            throw URLError(.notConnectedToInternet)
+        }), today: { sunday.adding(days: 1) }, now: { Date(timeIntervalSince1970: 1_000) })
+        store.readOffline(from: service)
+        await store.load(settings: HouseholdSettings())
+        online.withLock { $0 = false }
+        await store.load(settings: HouseholdSettings())
+        #expect(store.week?.planID == planID, "the pull is newer than that read")
+    }
+
+    // MARK: - Sheets
+
+    @Test func aSwapRowOnTheCachedWeekSaysItMayBeOutOfDate() async throws {
+        let container = try SyncService.inMemoryContainer()
+        let planID = UUID()
+        let row = night(planID: planID, offset: 1, home: [nora.id: true])
+        let service = await pulledService(container, snapshot(planID: planID, nights: [row]))
+        let library = await milkLibrary()
+        let offline = offlineStore(service)
+        await offline.load(settings: HouseholdSettings())
+        let shown = try #require(offline.week?.nights.first)
+        let check = SwapRow.allergyCheck(mac, on: shown, library: library.meals, allergies: library.allergies,
+                                         lookup: offline.lookup(library.lookup))
+        #expect(check.note == AllergyMatcher.outOfDateNote)
+        #expect(check.texts.contains("Contains milk (Nora)"))
+    }
+
+    /// Every screen in the week reads the library's lookup through the store, so none shows a flag from the cached week
+    /// without the note.
+    @Test func noWeekScreenReadsTheRawLookup() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Foon/Features/Week")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" }
+        #expect(!files.isEmpty)
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            #expect(!text.contains("lookup: library.lookup"), "\(file.lastPathComponent) passes the raw lookup")
+        }
+    }
+
     @Test func theLookupIsUntouchedWhenTheWeekIsFresh() {
         let store = offlineStore(nil)
         for lookup in [LibraryLookup.loaded, .loading, .retrying, .failed] { #expect(store.lookup(lookup) == lookup) }

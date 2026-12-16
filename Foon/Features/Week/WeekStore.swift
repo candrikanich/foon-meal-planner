@@ -25,6 +25,11 @@ final class WeekStore {
     private(set) var offlineAsOf: Date?
     /// When `week` last came from the server, so a read that fails keeps showing it with its own time.
     private var readAt: Date?
+    /// The week as the server last confirmed it: a read, plus each night a save since has taken. A save that fails puts the
+    /// week back to this, never to something older, and never leaves the unsaved tap on screen.
+    private var confirmed: Week?
+    /// Saves out per night, so a night is only confirmed once nothing later is waiting on it.
+    private var savesOut: [UUID: Int] = [:]
     /// The phone's copy of a week from its last pull, for when the server can't be read. Set by This Week from the sync service.
     @ObservationIgnored var offlineCopy: (@MainActor (CalendarDay) -> OfflineWeek?)?
 
@@ -353,6 +358,7 @@ final class WeekStore {
         do {
             try await client.setNights(planID, updates)
             errorMessage = nil
+            confirm(updates.map(\.nightID))
             // An unlocked half of a doubled pair or a freezer night: the server moved the other end.
             if touchesLink {
                 noteListChanged()
@@ -591,6 +597,8 @@ final class WeekStore {
             if week?.planID == planID {
                 week?.approvedAt = .now
                 week?.listStale = false
+                confirmed?.approvedAt = week?.approvedAt
+                confirmed?.listStale = false
             }
             errorMessage = nil
             Analytics.capture(.weekApproved)
@@ -712,12 +720,15 @@ final class WeekStore {
     private func send(nightID: UUID, failure: String, refused: [String: String] = [:],
                       _ write: @escaping @Sendable () async throws -> Void) async -> Bool {
         writesStarted += 1
+        savesOut[nightID, default: 0] += 1
         let previous = lastWrite[nightID]
         let task = Task { () -> Bool in
             _ = await previous?.value
+            defer { savesOut[nightID, default: 1] -= 1 }
             do {
                 try await write()
                 errorMessage = nil
+                confirm([nightID], afterSavesOut: 1)
                 return true
             } catch {
                 errorMessage = (error as? PostgrestError)?.code.flatMap { refused[$0] } ?? message(for: error, otherwise: failure)
@@ -739,7 +750,7 @@ final class WeekStore {
             return true
         } catch {
             // The tap that failed is still on screen as if it had saved: put the week back as the last pull had it.
-            if start == self.start { showLastRead(after: error, start: start, preferCopy: true) }
+            if start == self.start { showLastRead(after: error, start: start) }
             return false
         }
     }
@@ -793,26 +804,42 @@ final class WeekStore {
     /// A week the server just gave: it's fresh, so it's no longer "as of" anything.
     private func received(_ loaded: Week?) {
         week = loaded
+        confirmed = loaded
         readAt = loaded == nil ? nil : now()
         offlineAsOf = nil
         isShowingLastRead = false
     }
 
-    /// The server couldn't be reached: keeps the week already read, with its time, or else shows the phone's copy from its last
-    /// pull. `preferCopy` is for after a failed write, when what's on screen holds a change the server never took. Returns
+    /// A save went through: those nights are as the server has them now, once nothing later is waiting on them.
+    private func confirm(_ ids: [UUID], afterSavesOut waiting: Int = 0) {
+        guard let week, var base = confirmed, base.planID == week.planID else { return }
+        for id in ids where (savesOut[id] ?? 0) <= waiting {
+            guard let shown = week.nights.first(where: { $0.id == id }),
+                  let index = base.nights.firstIndex(where: { $0.id == id }) else { continue }
+            base.nights[index] = shown
+        }
+        confirmed = base
+    }
+
+    /// The server couldn't be reached: shows the week as the server last confirmed it, with the time of that read, or the phone's
+    /// copy from its last pull when that's newer (or nothing was read this time). The unsaved tap never stays on screen. Returns
     /// whether there's a week to show; a read that failed for any other reason is still an error.
     @discardableResult
-    private func showLastRead(after error: any Error, start: CalendarDay, preferCopy: Bool = false) -> Bool {
+    private func showLastRead(after error: any Error, start: CalendarDay) -> Bool {
         guard OfflineReplay.classify(error) == .offline else { return false }
-        if !preferCopy, week?.start == start, let readAt {
+        let held = confirmed?.start == start ? confirmed : nil
+        let copy = offlineCopy?(start).flatMap { $0.week.start == start ? $0 : nil }
+        if let copy, held == nil || (copy.pulledAt ?? .distantPast) > (readAt ?? .distantPast) {
+            week = copy.week
+            confirmed = copy.week
+            readAt = copy.pulledAt
+            offlineAsOf = copy.pulledAt
+        } else if let held {
+            week = held
             offlineAsOf = readAt
-            isShowingLastRead = true
-            return true
+        } else {
+            return false
         }
-        guard let copy = offlineCopy?(start), copy.week.start == start else { return false }
-        week = copy.week
-        readAt = copy.pulledAt
-        offlineAsOf = copy.pulledAt
         isShowingLastRead = true
         return true
     }

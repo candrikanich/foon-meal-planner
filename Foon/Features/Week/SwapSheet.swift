@@ -220,7 +220,7 @@ struct SwapSheet: View {
     }
 
     private func allergyCheck(_ meal: LibraryMeal) -> AllergyCheck {
-        SwapRow.allergyCheck(meal, on: night, library: library.meals, allergies: library.allergies, lookup: library.lookup)
+        SwapRow.allergyCheck(meal, on: night, library: library.meals, allergies: library.allergies, lookup: week.lookup(library.lookup))
     }
 
     private func rulesBroken(by meal: LibraryMeal) -> [FoodRule] {
@@ -254,7 +254,7 @@ struct SwapSheet: View {
 
     private func freezerRow(_ offer: FreezerStash.Offer) -> some View {
         let made = FreezerStash.madeText(offer.item.madeOn, today: week.todayDay)
-        let allergies = SwapRow.allergyCheck(offer: offer, lookup: library.lookup)
+        let allergies = SwapRow.allergyCheck(offer: offer, lookup: week.lookup(library.lookup))
         return Button {
             Task {
                 await choose(.freezer(offer.item, reason: FreezerStash.reason(madeOn: offer.item.madeOn, today: week.todayDay)))
