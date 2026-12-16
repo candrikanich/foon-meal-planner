@@ -5,12 +5,15 @@ import Foundation
 struct PlanChange: Identifiable, Equatable, Sendable {
     /// Text on the server, so an entry this build doesn't know decodes with no kind, and isn't shown.
     enum Kind: String, Sendable {
-        case pick, doubled, freezer, away, follow, undo, note
+        case pick, doubled, freezer, away, follow, undo, note, job
         case undoDouble = "undo_double"
         case noteUndo = "note_undo"
+        case jobUndo = "job_undo"
 
         /// A note change isn't the night moving: the pick's Undo looks past it.
         var isNote: Bool { self == .note || self == .noteUndo }
+        /// Nor is someone handing a dinner job over (#409).
+        var isJob: Bool { self == .job || self == .jobUndo }
     }
 
     struct Held: Equatable, Sendable {
@@ -32,6 +35,9 @@ struct PlanChange: Identifiable, Equatable, Sendable {
     /// For a note change: the words before and after, and nil for none.
     var beforeNote: String? = nil
     var afterNote: String? = nil
+    /// For a job change: who had each dinner job by hand before and after.
+    var beforeJobPicks: [DinnerJob: UUID] = [:]
+    var afterJobPicks: [DinnerJob: UUID] = [:]
     let afterLocked: Bool
     /// A plain change with no link on the night when it was made.
     let restorable: Bool
@@ -46,7 +52,7 @@ extension PlanChange: Decodable {
     /// The columns to select, with the dish names and the night's date.
     static let columns = """
         id, night_id, actor_member_id, kind, linked_date, before_meal_id, before_quick_pick, after_meal_id, after_quick_pick, \
-        before_note, after_note, after_locked, restorable, created_at, plan_nights(date), \
+        before_note, after_note, before_job_picks, after_job_picks, after_locked, restorable, created_at, plan_nights(date), \
         before_meal:meals!plan_changes_before_meal_fkey(name), after_meal:meals!plan_changes_after_meal_fkey(name)
         """
 
@@ -61,6 +67,8 @@ extension PlanChange: Decodable {
         case afterQuickPick = "after_quick_pick"
         case beforeNote = "before_note"
         case afterNote = "after_note"
+        case beforeJobPicks = "before_job_picks"
+        case afterJobPicks = "after_job_picks"
         case afterLocked = "after_locked"
         case createdAt = "created_at"
         case night = "plan_nights"
@@ -84,6 +92,8 @@ extension PlanChange: Decodable {
                      quickPick: try row.decodeIfPresent(QuickPick.self, forKey: .afterQuickPick))
         beforeNote = try row.decodeIfPresent(String.self, forKey: .beforeNote)
         afterNote = try row.decodeIfPresent(String.self, forKey: .afterNote)
+        beforeJobPicks = DinnerJobs.picks(from: try row.decodeIfPresent([String: String].self, forKey: .beforeJobPicks))
+        afterJobPicks = DinnerJobs.picks(from: try row.decodeIfPresent([String: String].self, forKey: .afterJobPicks))
         afterLocked = try row.decode(Bool.self, forKey: .afterLocked)
         restorable = try row.decode(Bool.self, forKey: .restorable)
         createdAt = try row.decode(Date.self, forKey: .createdAt)
@@ -131,7 +141,15 @@ enum PlanActivity {
     /// The night's newest change to its pick, which a planner's Undo is about: a note after it doesn't count as the night
     /// having moved, on the server or here.
     static func newestPickChange(in nightChanges: [PlanChange]) -> PlanChange? {
-        nightChanges.first { $0.kind?.isNote == false }
+        nightChanges.first { $0.kind?.isNote == false && $0.kind?.isJob == false }
+    }
+
+    /// Whether to offer a planner Undo on a night's newest job change: only while the night still holds those picks, and
+    /// only if nothing later has changed them. The server asks again under a lock.
+    static func canUndoJob(_ nightChanges: [PlanChange], on night: WeekNight, today: CalendarDay) -> PlanChange? {
+        guard let newest = nightChanges.first(where: { $0.kind?.isJob == true }), newest.kind == .job,
+              night.date >= today, night.jobPicks == newest.afterJobPicks else { return nil }
+        return newest
     }
 
     /// Whether to offer Undo on a night's newest note change, to anyone: only while the night still holds those words, and
@@ -227,6 +245,11 @@ enum PlanChangeText {
         case .noteUndo:
             return String(localized: "\(name) undid the note on \(night)",
                           comment: "Activity: the person, then the night, as in Dad undid the note on Tuesday")
+        case .job:
+            return jobLine(change, name: name, night: night, members: members)
+        case .jobUndo:
+            return String(localized: "\(name) undid a dinner job change on \(night)",
+                          comment: "Activity: the person, then the night, as in Dad undid a dinner job change on Tuesday")
         case .pick, nil:
             guard let after else { return String(localized: "\(name) cleared \(night)") }
             guard held(change.before) != nil else {
@@ -249,6 +272,28 @@ enum PlanChangeText {
         }
         return String(localized: "\(name) changed the note on \(night) to: \(note)",
                       comment: "Activity: the person, the night, and the note's new words")
+    }
+
+    /// What changed in the picks: a job handed to someone, or handed back to the rotation. One job at a time on the server.
+    private static func jobLine(_ change: PlanChange, name: String, night: String, members: [Member]) -> String {
+        let changed = DinnerJob.allCases.first { change.beforeJobPicks[$0] != change.afterJobPicks[$0] }
+        guard let job = changed else {
+            return String(localized: "\(name) changed the dinner jobs on \(night)",
+                          comment: "Activity: the person, then the night")
+        }
+        guard let pick = change.afterJobPicks[job] else {
+            return String(localized: "\(name) put \(job.title) on \(night) back in the rotation",
+                          comment: "Activity: the person, the dinner job (like Do the dishes), the night")
+        }
+        let person = who(pick, members: members)
+        return String(localized: "\(name) gave \(job.title) on \(night) to \(person)",
+                      comment: "Activity: the person, the dinner job (like Do the dishes), the night, who has it")
+    }
+
+    /// The button for a job change.
+    static func undoJobTitle(_ change: PlanChange) -> String {
+        guard !change.beforeJobPicks.isEmpty else { return String(localized: "Undo: back to the rotation") }
+        return String(localized: "Undo: back to the earlier jobs")
     }
 
     /// The button for a note change.

@@ -61,6 +61,9 @@ struct HouseholdClient: Sendable {
     /// Puts one person in the rotation or leaves them out, the same way.
     var setDinnerJobPerson: @Sendable (_ householdID: UUID, _ memberID: UUID, _ isIn: Bool) async throws -> DinnerJobSettings
         = { _, _, _ in DinnerJobSettings() }
+    /// Sets how the turns go round (each night or each week), the same way, and returns the setting.
+    var setDinnerJobRotation: @Sendable (_ householdID: UUID, _ rotation: DinnerRotation) async throws -> DinnerJobSettings
+        = { _, _ in DinnerJobSettings() }
     /// Everything in the household as JSON (planners only), for the data export.
     var exportHousehold: @Sendable (_ householdID: UUID) async throws -> Data = { _ in Data("{}".utf8) }
     /// Erases the household the caller owns, photos included, for everyone; their account stays.
@@ -313,6 +316,11 @@ extension HouseholdClient {
             setDinnerJobPerson: { householdID, memberID, isIn in
                 try await client.rpc("set_dinner_job_person", params: DinnerJobPersonParams(
                     targetHousehold: householdID, targetMember: memberID, isIn: isIn
+                )).execute().value
+            },
+            setDinnerJobRotation: { householdID, rotation in
+                try await client.rpc("set_dinner_job_rotation", params: DinnerJobRotationParams(
+                    targetHousehold: householdID, mode: rotation.rawValue
                 )).execute().value
             },
             exportHousehold: { householdID in
@@ -720,6 +728,16 @@ private struct DinnerJobParams: Encodable {
         case job
         case targetHousehold = "target_household"
         case isOn = "is_on"
+    }
+}
+
+private struct DinnerJobRotationParams: Encodable {
+    let targetHousehold: UUID
+    let mode: String
+
+    enum CodingKeys: String, CodingKey {
+        case mode
+        case targetHousehold = "target_household"
     }
 }
 

@@ -179,6 +179,43 @@ final class WeekStore {
         return true
     }
 
+    /// Hands a dinner job to someone for this night only, or back to the rotation with nil. Shown at once; the server says
+    /// if the night's over or the job's been turned off, and the week reads back. Returns whether it saved.
+    @discardableResult
+    func setJobPick(_ job: DinnerJob, to memberID: UUID?, nightID: UUID) async -> Bool {
+        guard let index = nightIndex(nightID) else { return false }
+        guard week?.nights[index].jobPicks[job] != memberID else { return true }
+        week?.nights[index].jobPicks[job] = memberID
+        return await send(nightID: nightID, failure: String(localized: "Couldn't save who does it. Check your connection and try again."),
+                          refused: Self.jobRefusals) {
+            [client] in try await client.setJobPick(nightID, job, memberID)
+        }
+    }
+
+    /// Puts the picks back as they were before a planner's change. Returns whether it saved.
+    @discardableResult
+    func undoJobPick(_ change: PlanChange) async -> Bool {
+        guard !undoing.contains(change.nightID), nightIndex(change.nightID) != nil else { return false }
+        undoing.insert(change.nightID)
+        defer { undoing.remove(change.nightID) }
+        let saved = await send(nightID: change.nightID, failure: String(localized: "Couldn't undo it. Check your connection and try again."),
+                               refused: Self.jobRefusals) {
+            [client] in try await client.undoJobPick(change.id)
+        }
+        guard saved else { return false }
+        if !(await settleThenReload()) {
+            errorMessage = String(localized: "It's undone, but the week didn't refresh. Pull down to see it.")
+        }
+        return true
+    }
+
+    private static let jobRefusals: [String: String] = [
+        "FD012": String(localized: "Those jobs have changed since. Here's the latest."),
+        "FD013": String(localized: "Can't undo that one. Pick who does it again instead."),
+        "FD030": String(localized: "That night's over, so its jobs can't change."),
+        "22023": String(localized: "That job is off now. Turn it on in Family, Dinner jobs.")
+    ]
+
     /// What the server's refusals mean for a note, which isn't the swap the shared wording is about.
     private static let noteRefusals: [String: String] = [
         "FD012": String(localized: "That note has changed since. Here's the latest."),

@@ -105,6 +105,18 @@ struct NightChangesSection: View {
                     .disabled(week.isBuilding || week.undoing.contains(night.id))
                     .accessibilityHint("Puts the note back to what it said before")
                 }
+                // Handing a job over is a planner's, so a planner takes it back.
+                if canPlan, let job = PlanActivity.canUndoJob(changes, on: night, today: today) {
+                    Button(PlanChangeText.undoJobTitle(job), systemImage: "arrow.uturn.backward") {
+                        Task {
+                            await week.undoJobPick(job)
+                            await activity?.load()
+                        }
+                    }
+                    .tint(Palette.paprika)
+                    .disabled(week.isBuilding || week.undoing.contains(night.id))
+                    .accessibilityHint("Puts the dinner jobs back to what they were before")
+                }
             } header: {
                 Text("Recent changes")
             }

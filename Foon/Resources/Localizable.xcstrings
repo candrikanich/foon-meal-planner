@@ -104,6 +104,17 @@
     "%@ can't be planned any more. Use Swap to pick something else." : {
 
     },
+    "%@ changed the dinner jobs on %@" : {
+      "comment" : "Activity: the person, then the night",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ changed the dinner jobs on %2$@"
+          }
+        }
+      }
+    },
     "%@ changed the note on %@ to: %@" : {
       "comment" : "Activity: the person, the night, and the note's new words",
       "localizations" : {
@@ -154,6 +165,17 @@
     },
     "%@ for dinner" : {
       "comment" : "Check-in card: tonight's dish"
+    },
+    "%@ gave %@ on %@ to %@" : {
+      "comment" : "Activity: the person, the dinner job (like Do the dishes), the night, who has it",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ gave %2$@ on %3$@ to %4$@"
+          }
+        }
+      }
     },
     "%@ has never been planned or cooked. This can't be undone." : {
 
@@ -285,6 +307,17 @@
         }
       }
     },
+    "%@ put %@ on %@ back in the rotation" : {
+      "comment" : "Activity: the person, the dinner job (like Do the dishes), the night",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ put %2$@ on %3$@ back in the rotation"
+          }
+        }
+      }
+    },
     "%@ removed the note from %@" : {
       "comment" : "Activity: the person, then the night, as in Dad removed the note from Tuesday",
       "localizations" : {
@@ -359,6 +392,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ undid Double it on %2$@"
+          }
+        }
+      }
+    },
+    "%@ undid a dinner job change on %@" : {
+      "comment" : "Activity: the person, then the night, as in Dad undid a dinner job change on Tuesday",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ undid a dinner job change on %2$@"
           }
         }
       }
@@ -1365,6 +1409,9 @@
     "Back to Someday" : {
 
     },
+    "Back to the rotation" : {
+
+    },
     "Backup dinner" : {
       "comment" : "Tonight rescue: a dish tagged Backup dinner"
     },
@@ -1424,6 +1471,9 @@
     },
     "Can't have it (%@)" : {
       "comment" : "Weekly list note on an item that is the allergen itself (eggs), then who"
+    },
+    "Can't undo that one. Pick who does it again instead." : {
+
     },
     "Can't undo that one. Swap it instead." : {
 
@@ -1515,6 +1565,9 @@
 
     },
     "Choose a photo" : {
+
+    },
+    "Choose who does it" : {
 
     },
     "Clear" : {
@@ -1831,6 +1884,9 @@
     "Couldn't save the tradition. Check your connection and try again." : {
 
     },
+    "Couldn't save who does it. Check your connection and try again." : {
+
+    },
     "Couldn't save. Pull to refresh in case someone else changed this, then try again." : {
 
     },
@@ -2052,6 +2108,9 @@
     "Due for a turn" : {
       "comment" : "Reason chip: a regular in the rotation"
     },
+    "Each job stays with one person all week, then moves on to the next. If they can't be there, someone else covers that night." : {
+
+    },
     "Each new week starts from this. Everyone sets their own, and a parent can change it." : {
 
     },
@@ -2061,8 +2120,14 @@
     "Each new week starts from this. Tap a day they're usually out, like a work or practice night." : {
 
     },
+    "Each night" : {
+      "comment" : "How dinner jobs rotate: someone new every night"
+    },
     "Each person gets a link and a code to join on their own phone. Kids need a parent's OK first." : {
 
+    },
+    "Each week" : {
+      "comment" : "How dinner jobs rotate: the same person for a job all week"
     },
     "Earlier this week: %lld nights" : {
 
@@ -2807,6 +2872,9 @@
 
     },
     "How %@ likes it" : {
+
+    },
+    "How it rotates" : {
 
     },
     "How it works" : {
@@ -3864,6 +3932,9 @@
     "Pick today or an earlier day: it has to be made already." : {
 
     },
+    "Picked by hand" : {
+
+    },
     "Picks the item this line is" : {
 
     },
@@ -3960,6 +4031,9 @@
 
     },
     "Puts staples back in stock" : {
+
+    },
+    "Puts the dinner jobs back to what they were before" : {
 
     },
     "Puts the note back to what it said before" : {
@@ -4452,6 +4526,9 @@
     "Someone just started a poll for tonight." : {
 
     },
+    "Someone new each night." : {
+
+    },
     "Someone who eats separately isn't in the rotation." : {
 
     },
@@ -4664,10 +4741,19 @@
     "Takes them off as the cook for this dinner" : {
 
     },
+    "Takes turns" : {
+
+    },
     "Takes you off as the cook for this dinner" : {
 
     },
     "Tap What can we make? on tonight's card for three ideas from what's already in the house." : {
+
+    },
+    "Tap a job to pick someone else for this night only. The turns carry on after it." : {
+
+    },
+    "Tap a job to pick someone else for tonight only. The turns carry on after it." : {
 
     },
     "Tap a line to change its item, or switch it off to skip it." : {
@@ -4801,6 +4887,9 @@
     "That invite has expired. Ask for a new one." : {
 
     },
+    "That job is off now. Turn it on in Family, Dinner jobs." : {
+
+    },
     "That link doesn't look like a web address." : {
 
     },
@@ -4817,6 +4906,9 @@
 
     },
     "That night's a quick pick now, so there's nothing to cook." : {
+
+    },
+    "That night's over, so its jobs can't change." : {
 
     },
     "That night's over, so its note can't change." : {
@@ -5098,6 +5190,9 @@
     "Those dates didn't work. The last night has to be on or after the first, up to a year later, and not already over." : {
 
     },
+    "Those jobs have changed since. Here's the latest." : {
+
+    },
     "Time" : {
 
     },
@@ -5297,7 +5392,13 @@
     "Undo: back to %@" : {
       "comment" : "Button on a night's detail, with the dish it held before"
     },
+    "Undo: back to the earlier jobs" : {
+
+    },
     "Undo: back to the earlier note" : {
+
+    },
+    "Undo: back to the rotation" : {
 
     },
     "Undo: leave it empty" : {
