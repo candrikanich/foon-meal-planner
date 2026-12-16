@@ -2,6 +2,8 @@
 
 Figma file `j2U7Hc1NyX3rO3cyctOSRO`, Screens page, frames 01a–10d (light mode). The frames are visual references. The app on `main` (608ca0d) is the source of truth for behavior. Plan: [quiet-kitchen-redesign-plan.md](quiet-kitchen-redesign-plan.md) → Round 4.
 
+**Status (2026-12-16):** every gap below is resolved: built, kept as is, or turned down. What happened to each is in the plan's Round 4 → Status. The file:line references are from 608ca0d and are now out of date.
+
 **Tags**
 
 | Tag | Meaning |
