@@ -92,6 +92,25 @@ struct MeatFreeMatcherTests {
         #expect(isMeatFree("Pancakes", ["flour", "milk"], sides: [.item(itemID: UUID(), name: "fruit salad")]))
     }
 
+    @Test func aSideDishIsReadByNameAndMustListIngredients() {
+        let kielbasa = LibraryMeal.fixture(name: "Kielbasa")
+        #expect(!isMeatFree("Mac and cheese", ["macaroni", "cheese"], sides: [.meal(kielbasa.id)], library: [kielbasa]),
+                "the side's name reads as meat, and it lists nothing")
+        let namedOnly = LibraryMeal.fixture(name: "Kielbasa", ingredients: ["paprika"])
+        #expect(!isMeatFree("Mac and cheese", ["macaroni", "cheese"], sides: [.meal(namedOnly.id)], library: [namedOnly]))
+        let unlisted = LibraryMeal.fixture(name: "Green salad")
+        #expect(!isMeatFree("Mac and cheese", ["macaroni", "cheese"], sides: [.meal(unlisted.id)], library: [unlisted]),
+                "a side that lists nothing can't be checked")
+        let salad = LibraryMeal.fixture(name: "Green salad", ingredients: ["lettuce"])
+        #expect(isMeatFree("Mac and cheese", ["macaroni", "cheese"], sides: [.meal(salad.id)], library: [salad]))
+        #expect(!isMeatFree("Mac and cheese", ["macaroni", "cheese"], sides: [.meal(UUID())]), "not in the library")
+        var retired = kielbasa
+        retired.status = .retired
+        #expect(isMeatFree("Mac and cheese", ["macaroni", "cheese"], sides: [.meal(retired.id)], library: [retired]),
+                "a retired side isn't served")
+        #expect(!isMeatFree("Mac and cheese", ["macaroni", "cheese"], sides: [.item(itemID: UUID(), name: "Kielbasa")]))
+    }
+
     @Test func aVeggieBurgerReadsAsMeatFree() {
         #expect(isMeatFree("Veggie burgers", ["black bean patties", "buns", "lettuce"]))
     }
@@ -300,6 +319,20 @@ struct MeatFreeNightsTests {
             let plans = BuildMyWeek.draft(PlanningInputs(nights: week, meals: meatFree + meaty, settings: settings(2)), seed: seed)
             #expect(plans.filter { $0.reason == .meatFreeNight }.count == 1, "one more, not two")
             #expect(count(plans, in: Set(meatFree.map(\.id))) >= 2)
+        }
+    }
+
+    /// Fill remaining nights locks what's there and drafts the rest, so it adds only the meat-free nights still missing.
+    @Test func fillAddsWhatsMissingLikeABuild() {
+        var week = nights
+        week[0].mealID = meaty[0].id
+        week[0].locked = true
+        week[1].mealID = meatFree[0].id
+        week[1].locked = true
+        for seed in seeds {
+            let plans = BuildMyWeek.draft(PlanningInputs(nights: week, meals: meatFree + meaty, settings: settings(3)), seed: seed)
+            #expect(plans.filter { $0.reason == .meatFreeNight }.count == 2, "three asked, one already there")
+            #expect(plans[0].pick == .meal(meaty[0].id) && plans[1].pick == .meal(meatFree[0].id))
         }
     }
 

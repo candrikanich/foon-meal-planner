@@ -89,9 +89,17 @@ extension FoodRuleMatcher {
     /// so the chip says it goes by ingredients.
     static func isMeatFree(_ meal: LibraryMeal, library: [LibraryMeal]) -> Bool {
         guard !meal.ingredients.isEmpty else { return false }
-        let lines = [meal.name] + ShoppingLines.lines(for: meal, library: library).map(\.name)
-        return !lines.contains { line in
-            looksLikeMeat([line]) || !AllergyMatcher.allergens(in: line).isDisjoint(with: [.fish, .shellfish])
+        func clean(_ line: String) -> Bool {
+            !looksLikeMeat([line]) && AllergyMatcher.allergens(in: line).isDisjoint(with: [.fish, .shellfish])
         }
+        // A library side is served too: its name counts, and one that lists nothing can't be checked. A retired one isn't
+        // served; one missing from the library isn't known, so it can't be called clean.
+        let byID = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for case .meal(let id) in meal.sides {
+            guard let side = byID[id] else { return false }
+            if side.status == .retired { continue }
+            if side.ingredients.isEmpty || !clean(side.name) { return false }
+        }
+        return ([meal.name] + ShoppingLines.lines(for: meal, library: library).map(\.name)).allSatisfy(clean)
     }
 }
