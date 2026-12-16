@@ -316,9 +316,12 @@ final class HouseholdStore {
             errorMessage = nil
             return true
         } catch {
-            errorMessage = (error as? PostgrestError)?.code == "42501"
-                ? String(localized: "Only planners can rename the household.")
-                : String(localized: "Couldn't rename the household. Check your connection and try again.")
+            // 22023: the server counts code points where Household.validatedName counts characters.
+            errorMessage = switch (error as? PostgrestError)?.code {
+            case "42501": String(localized: "Only planners can rename the household.")
+            case "22023": String(localized: "A household name is 1 to 50 characters.")
+            default: String(localized: "Couldn't rename the household. Check your connection and try again.")
+            }
             return false
         }
     }

@@ -94,6 +94,13 @@ struct RenameHouseholdTests {
         #expect(store.errorMessage?.contains("planner") == true)
     }
 
+    @Test func aNameTheServerCountsLongerSaysTheLimitNotTheConnection() async {
+        let (store, _, _) = await store(.planner) { throw PostgrestError(code: "22023", message: "a household name is 1 to 50 characters") }
+        #expect(await store.renameHousehold(to: String(repeating: "👨‍👩‍👧", count: 20), emoji: "🌮") == false)
+        #expect(store.household?.name == "The Smiths")
+        #expect(store.errorMessage == "A household name is 1 to 50 characters.")
+    }
+
     @Test func aDroppedConnectionKeepsTheOldNameAndSaysToTryAgain() async {
         let (store, _, _) = await store(.planner) { throw URLError(.notConnectedToInternet) }
         #expect(await store.renameHousehold(to: "The Joneses", emoji: "🍝") == false)
