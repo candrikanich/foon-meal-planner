@@ -146,10 +146,12 @@ private typealias F = PlannerFixture
         #expect(F.of(.prep, F.plan(weeks: [draft])).isEmpty)
     }
 
-    @Test func aFreezerNightHasNoPrep() {
+    @Test func aFreezerNightHasNoPrepSteps() {
         var night = F.night(10, steps: [F.thaw])
         night.stashItemID = UUID()
-        #expect(F.of(.prep, F.plan(weeks: [F.week([night])])).isEmpty)
+        let prep = F.of(.prep, F.plan(weeks: [F.week([night])]))
+        #expect(prep.allSatisfy { $0.id.contains(".thaw.") }, "only its own thaw reminder (#408), never the dish's steps")
+        #expect(prep.count == 1)
     }
 
     @Test func aLeftoversNightHasNoPrep() {

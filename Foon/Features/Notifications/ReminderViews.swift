@@ -118,9 +118,17 @@ struct ReminderSettingsSection: View {
                         Task { await on ? reminders.turnOn(for: context) : reminders.turnOff(for: context) }
                     }
                 ))
+                Toggle("Thaw reminder for freezer nights", systemImage: "snowflake", isOn: Binding(
+                    get: { reminders.thawsFreezerNights },
+                    set: { on in
+                        guard let context = household.reminderContext else { return }
+                        Task { await reminders.setThawsFreezerNights(on, for: context) }
+                    }
+                ))
+                .disabled(!reminders.isOptedIn)
             }
         } footer: {
-            Text("Reminders about dinner, sent from this device. Foon works the same without them, and cook mode's timers have their own alerts.")
+            Text("Reminders about dinner, sent from this device. Foon works the same without them, and cook mode's timers have their own alerts. The thaw reminder comes the evening before a night planned from the freezer: to whoever's cooking, or else the planners.")
         }
     }
 
@@ -147,9 +155,13 @@ private extension ReminderStore {
         .padding()
 }
 
-#Preview("On Family") {
-    let household = HouseholdStore.preview()
+#Preview("On Family") { familyPreview() }
+#Preview("On Family · Dark") { familyPreview().preferredColorScheme(.dark) }
+#Preview("On Family · AX2") { familyPreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func familyPreview() -> some View {
     List { ReminderSettingsSection() }
         .environment(ReminderStore.preview)
-        .environment(household)
+        .environment(HouseholdStore.preview())
 }
