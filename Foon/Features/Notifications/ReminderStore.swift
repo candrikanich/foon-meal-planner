@@ -34,6 +34,8 @@ final class ReminderStore {
     private(set) var hasRemindersToOffer = false
     private(set) var hasDeclined = false
     private(set) var isOptedIn = false
+    /// This person's switch for "move dinner to the fridge" on freezer nights, as of the last run.
+    private(set) var thawsFreezerNights = true
     /// How often this person is asked to rate dinner, as of the last run.
     private(set) var ratingCadence = RatingCadence()
 
@@ -113,6 +115,13 @@ final class ReminderStore {
         await replan(wanted)
     }
 
+    /// Family's switch for the freezer thaw reminder. Off, the one scheduled for a freezer night is taken back on the re-plan.
+    func setThawsFreezerNights(_ on: Bool, for wanted: Context) async {
+        device.setThawsFreezerNights(on, for: wanted.me.id)
+        thawsFreezerNights = on
+        await replan(wanted)
+    }
+
     /// "Want these back?" on This Week: offered once, a while after rating went weekly.
     /// Not to someone whose nightly prompts wouldn't come back anyway: on Light, or eating separately.
     var shouldOfferRatingsBack: Bool { isOptedIn && ratesNightly && ratingCadence.shouldOfferBack(at: now()) }
@@ -165,6 +174,7 @@ final class ReminderStore {
         self.permission = permission
         hasDeclined = device.hasDeclined(wanted.me.id)
         isOptedIn = device.isOptedIn(wanted.me.id)
+        thawsFreezerNights = device.thawsFreezerNights(wanted.me.id)
         // A count that couldn't be read keeps the last one.
         if let weeks {
             saveSnapshot(weeks.current, lastWeek: weeks.last, ideas: ideas ?? loadSnapshot(in: context)?.ideas ?? [],
@@ -189,7 +199,7 @@ final class ReminderStore {
         let plan = NotificationPlanner.plan(NotificationPlanner.Inputs(
             me: wanted.me, members: wanted.members, settings: wanted.settings, snapshot: snapshot,
             history: records(member: wanted.me.id, in: context).map(\.history), pushesSent: pushesSent, cadence: cadence,
-            now: now()
+            thawsFreezerNights: thawsFreezerNights, now: now()
         ))
         ratesNightly = DinnerPrompts.rates(wanted.me)
             && ReminderRules(member: wanted.me, settings: wanted.settings).kinds.contains(.afterDinner)

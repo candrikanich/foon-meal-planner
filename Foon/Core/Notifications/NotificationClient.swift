@@ -179,7 +179,7 @@ private struct ReminderPlanRow: Decodable, Sendable {
 private struct ReminderNightRow: Decodable, Sendable {
     static let columns = """
         id, date, dinner_time, meal_id, quick_pick, leftovers_from, stash_item_id, meals(prep_steps), \
-        night_attendance(member_id, expected, checked_in_at)
+        night_attendance(member_id, expected, checked_in_at), night_claims(member_id, released_at)
         """
 
     /// One step that won't read shouldn't cost the rest, or the night.
@@ -205,6 +205,18 @@ private struct ReminderNightRow: Decodable, Sendable {
     let stashItemID: UUID?
     let meals: Meal?
     let nightAttendance: [PlanNightRow.Attendance]
+    let nightClaims: [Claim]
+
+    /// A promise to cook, open until it's released.
+    struct Claim: Decodable, Sendable {
+        let memberID: UUID
+        let releasedAt: Date?
+
+        enum CodingKeys: String, CodingKey {
+            case memberID = "member_id"
+            case releasedAt = "released_at"
+        }
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, date, meals
@@ -214,11 +226,14 @@ private struct ReminderNightRow: Decodable, Sendable {
         case leftoversFrom = "leftovers_from"
         case stashItemID = "stash_item_id"
         case nightAttendance = "night_attendance"
+        case nightClaims = "night_claims"
     }
 
     func night(log: ReminderLogRow?) -> ReminderNight {
         ReminderNight(id: id, date: date, dinnerTime: dinnerTime, mealID: mealID, quickPick: quickPick,
-                      leftoversFrom: leftoversFrom, stashItemID: stashItemID, prepSteps: (meals?.prepSteps ?? []).compactMap(ReminderPrep.init),
+                      leftoversFrom: leftoversFrom, stashItemID: stashItemID,
+                      cookID: nightClaims.first { $0.releasedAt == nil }?.memberID,
+                      prepSteps: (meals?.prepSteps ?? []).compactMap(ReminderPrep.init),
                       attendance: Dictionary(nightAttendance.map { ($0.memberID, $0.expected) },
                                              uniquingKeysWith: { first, _ in first }),
                       checkedIn: Set(nightAttendance.filter { $0.checkedInAt != nil }.map(\.memberID)),

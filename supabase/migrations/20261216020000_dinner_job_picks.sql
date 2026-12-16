@@ -25,11 +25,10 @@ alter table public.plan_changes
   add column before_job_picks jsonb check (before_job_picks is null or jsonb_typeof(before_job_picks) = 'object'),
   add column after_job_picks jsonb check (after_job_picks is null or jsonb_typeof(after_job_picks) = 'object');
 
--- 'move' and 'undo_move' belong to #407, which is open: listing them keeps whichever lands second from dropping the other's.
 alter table public.plan_changes drop constraint plan_changes_kind_check;
 alter table public.plan_changes add constraint plan_changes_kind_check
-  check (kind in ('pick', 'doubled', 'undo_double', 'freezer', 'away', 'follow', 'undo', 'note', 'note_undo', 'move', 'undo_move',
-                  'job', 'job_undo'));
+  check (kind in ('pick', 'doubled', 'undo_double', 'freezer', 'away', 'follow', 'undo', 'move', 'undo_move',
+                  'note', 'note_undo', 'job', 'job_undo'));
 
 create function public.set_dinner_job_pick(target_night uuid, job text, target_member uuid)
 returns void
@@ -207,7 +206,61 @@ revoke execute on function public.members_clear_job_picks_on_delete() from publi
 create trigger members_clear_job_picks_on_delete before delete on public.members
   for each row execute function public.members_clear_job_picks_on_delete();
 
--- As it was (#406), except that a job entry isn't the night moving either, and isn't a pick to put back.
+-- As #417 left them (a move goes back through undo_move_dish), except that a job entry isn't the night moving either, and isn't a
+-- pick to put back. Both look past it, the way they look past a note.
+create or replace function public.undo_move_dish(target_change bigint)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  change public.plan_changes;
+  other public.plan_changes;
+  entry public.plan_changes;
+  night public.plan_nights;
+  siblings integer;
+begin
+  select * into change from public.plan_changes c
+  where c.id = target_change and public.is_household_member(c.household_id);
+  if change.id is null then
+    raise exception 'no change %', target_change using errcode = 'P0002';
+  end if;
+  if not public.is_household_planner(change.household_id) then
+    raise exception 'only planners undo a change' using errcode = '42501';
+  end if;
+  select count(*) into siblings from public.plan_changes c
+  where c.household_id = change.household_id and c.kind = 'move' and c.created_at = change.created_at
+    and c.id <> change.id;
+  if siblings <> 1 then
+    raise exception 'this change can''t be undone' using errcode = 'FD013';
+  end if;
+  select * into other from public.plan_changes c
+  where c.household_id = change.household_id and c.kind = 'move' and c.created_at = change.created_at
+    and c.id <> change.id;
+
+  perform 1 from public.plan_nights n where n.id in (change.night_id, other.night_id) order by n.id for update;
+
+  for entry in select * from public.plan_changes c where c.id in (change.id, other.id) loop
+    select * into night from public.plan_nights where id = entry.night_id;
+    -- A note on the night isn't the night moving (#406), and a move leaves the note where it is: it's about the night.
+    if exists (select 1 from public.plan_changes c
+               where c.night_id = night.id and c.id > entry.id and c.kind not in ('note', 'note_undo', 'job', 'job_undo'))
+       or (night.meal_id, night.quick_pick, night.locked)
+          is distinct from (entry.after_meal_id, entry.after_quick_pick, entry.after_locked) then
+      raise exception 'that night has moved since this change' using errcode = 'FD012';
+    end if;
+    if night.date < public.household_today(night.household_id)
+       or exists (select 1 from public.meal_logs l where l.night_id = night.id)
+       or (entry.before_meal_id is not null
+           and not exists (select 1 from public.meals m
+                           where m.id = entry.before_meal_id and m.status in ('active', 'trial'))) then
+      raise exception 'this change can''t be undone' using errcode = 'FD013';
+    end if;
+  end loop;
+
+  perform public.swap_night_contents(change.night_id, other.night_id, 'undo_move');
+end;
+$$;
+
 create or replace function public.undo_plan_change(target_change bigint)
 returns void
 language plpgsql security invoker set search_path = ''
@@ -222,6 +275,10 @@ begin
   end if;
   if not public.is_household_planner(change.household_id) then
     raise exception 'only planners undo a change' using errcode = '42501';
+  end if;
+  if change.kind = 'move' then
+    perform public.undo_move_dish(change.id);
+    return;
   end if;
 
   select * into night from public.plan_nights where id = change.night_id for update;

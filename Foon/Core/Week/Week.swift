@@ -74,6 +74,9 @@ struct WeekClient: Sendable {
         = { _, _, _ in }
     /// Double it (`double_it`): refused if either night isn't what this device saw.
     var doubleIt: @Sendable (_ request: DoubleItRequest) async throws -> Void = { _ in }
+    /// Moves a dish to another night of the week, trading with what's there (`move_dish`), refused if either night isn't what
+    /// this device saw.
+    var moveDish: @Sendable (_ request: MoveDishRequest) async throws -> Void = { _ in }
     /// Takes the doubled night's leftovers night back to what it held (`undo_double_it`).
     var undoDouble: @Sendable (_ nightID: UUID) async throws -> Void = { _ in }
     /// Puts a stash item on a night (`use_freezer_item`), refused if someone else got there first.
@@ -177,6 +180,9 @@ extension WeekClient {
             },
             doubleIt: { request in
                 try await client.rpc("double_it", params: request).execute()
+            },
+            moveDish: { request in
+                try await client.rpc("move_dish", params: request).execute()
             },
             undoDouble: { nightID in
                 try await client.rpc("undo_double_it", params: ["target_night": nightID.uuidString]).execute()

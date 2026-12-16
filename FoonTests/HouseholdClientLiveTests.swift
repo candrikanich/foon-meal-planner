@@ -701,7 +701,7 @@ struct HouseholdClientLiveTests {
         #expect(loaded.listStale, "every phone can see the list is behind")
         try await weeks.undoDouble(monday.id)
 
-        try await freezer.add(household.id, chili, CalendarDay(year: 2026, month: 1, day: 5))
+        try await freezer.add(household.id, chili, CalendarDay(year: 2026, month: 1, day: 5), nil)
         let item = try #require(try await freezer.items(household.id).first)
         #expect(item.mealName == "Chili")
         #expect(item.state == .in)

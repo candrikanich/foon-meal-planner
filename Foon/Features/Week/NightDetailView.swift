@@ -16,6 +16,7 @@ struct NightDetailView: View {
     @Environment(PollStore.self) private var polls: PollStore?
     @Environment(CalendarBusyStore.self) private var calendarBusy: CalendarBusyStore?
     @State private var swapping = false
+    @State private var moving = false
     @State private var choosingLeftovers = false
     @State private var startingPoll = false
     @State private var rescuing = false
@@ -57,9 +58,11 @@ struct NightDetailView: View {
             || nights.contains { $0.id == night.leftoversFrom }
         let canDouble = week.layout.map { DoubleIt.canDouble(night, in: $0) } ?? false
         let hasSteps = TonightSheet.hasRecipe(night, meal: night.mealID.flatMap(library.meal))
+        let canMove = MoveDish.canMove(night, today: week.todayDay, away: settings.awayDates,
+                                       logged: Set(dinnerStore.logs.map(\.nightID)))
         return TonightSheet.actions(canPlan: canPlan, isTonight: isTonight(night), dishHasSteps: hasSteps,
                                     offersRescue: offersRescue, offersPoll: offersPoll, canDouble: canDouble,
-                                    isDoubled: isDoubled)
+                                    isDoubled: isDoubled, canMove: canMove)
     }
 
     /// The night card's allergy lines, from the card's own model, for whoever's home.
@@ -160,7 +163,11 @@ struct NightDetailView: View {
 
                 dinnerJobs(night)
 
-                NightChangesSection(night: night, canPlan: canPlan) { await syncIdeas(undone: night.id) }
+                NightChangesSection(night: night, canPlan: canPlan, onUndone: { await syncIdeas(undone: night.id) },
+                                    onMoveUndone: {
+                                        await ideas?.load()
+                                        await syncIdeas()
+                                    })
 
                 if let message = week.errorMessage {
                     Section { Text(message).font(.foonBody).foregroundStyle(.red) }
@@ -176,6 +183,14 @@ struct NightDetailView: View {
         }
         .sheet(isPresented: $swapping) {
             SwapSheet(nightID: nightID)
+        }
+        // Requests read again first: the server moved the planned one with its dish, and a stale copy would send it back to open.
+        .sheet(isPresented: $moving) {
+            MoveDishSheet(nightID: nightID) {
+                await ideas?.load()
+                await syncIdeas()
+                await activity?.load()
+            }
         }
         // Up here and not with its button, which goes when someone else's poll opens: the 30-second refresh keeps running behind
         // the sheet, and it would close on whoever's still choosing. This screen leaves once the sheet has, so the vote is in view.
@@ -304,6 +319,14 @@ struct NightDetailView: View {
         case .poll:
             Button("Vote on dinner", systemImage: "checklist") { startingPoll = true }
                 .accessibilityHint("Starts a quick vote on what's for dinner")
+        case .move:
+            let none = !MoveDish.options(for: night, in: week.week?.nights ?? [], today: week.todayDay, away: settings.awayDates,
+                                         logged: Set(dinnerStore.logs.map(\.nightID))).contains { $0.blocker == nil }
+            Button(none ? "Move to another night: none is free" : "Move to another night", systemImage: "arrow.left.arrow.right") {
+                moving = true
+            }
+            .disabled(week.isBuilding || none)
+            .accessibilityHint("Puts this dinner on another night this week, trading places if there's one there")
         case .doubleIt:
             let none = week.layout.map { DoubleIt.choices(for: night, in: $0).isEmpty } ?? true
             Button(none ? "Double it: no later night is free" : "Double it", systemImage: "square.on.square") {

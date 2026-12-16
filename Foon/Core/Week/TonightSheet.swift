@@ -4,7 +4,7 @@ import Foundation
 /// is for tonight's dish, and More holds what's used now and then. Every action the sheet had before stays reachable.
 enum TonightSheet {
     /// Under More, in this order.
-    enum MoreAction: Hashable, Sendable { case rescue, poll, doubleIt, undoDouble }
+    enum MoreAction: Hashable, Sendable { case rescue, poll, move, doubleIt, undoDouble }
 
     struct Actions: Equatable, Sendable {
         var swap = false
@@ -13,13 +13,15 @@ enum TonightSheet {
     }
 
     /// `offersRescue` and `offersPoll` keep their own rules (`TonightRescue.offers`, `PollRules`). `isDoubled`
-    /// means the night is either half of a Double it, so Undo replaces Double it.
+    /// means the night is either half of a Double it, so Undo replaces Double it. `canMove` is `MoveDish.canMove`:
+    /// Move to another night is for planners, on a dinner that's still to come.
     static func actions(canPlan: Bool, isTonight: Bool, dishHasSteps: Bool, offersRescue: Bool, offersPoll: Bool,
-                        canDouble: Bool, isDoubled: Bool) -> Actions {
+                        canDouble: Bool, isDoubled: Bool, canMove: Bool = false) -> Actions {
         let double: [MoreAction] = !canPlan ? [] : isDoubled ? [.undoDouble] : canDouble ? [.doubleIt] : []
         return Actions(swap: canPlan,
                        startCooking: isTonight && dishHasSteps,
-                       more: (offersRescue ? [.rescue] : []) + (offersPoll ? [.poll] : []) + double)
+                       more: (offersRescue ? [.rescue] : []) + (offersPoll ? [.poll] : [])
+                           + (canPlan && canMove ? [.move] : []) + double)
     }
 
     /// Whether the night's dish has a recipe to cook along with: in the library, with steps, and not from the freezer

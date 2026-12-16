@@ -2,7 +2,7 @@
 -- set_dinner_job_pick; it's logged and a planner undoes the newest one; the rotation setting is written only by
 -- set_dinner_job_rotation; a deleted profile's id leaves the picks. Another household can't read or write any of it.
 begin;
-select plan(45);
+select plan(49);
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true),
@@ -121,6 +121,20 @@ select lives_ok($$ select public.undo_plan_change((select max(id) from public.pl
   where night_id = '00000000-0000-0000-0000-0000000000f1' and kind = 'pick')) $$, 'a hand pick after a swap leaves the swap undoable');
 select is(pg_temp.picks('00000000-0000-0000-0000-0000000000f1') ->> 'dishes', '00000000-0000-0000-0000-0000000000a3',
   'and the pick stays through it: it''s the night''s, not the dish''s');
+
+-- Jobs belong to the night, not the dish: a move leaves them where they are, and a job entry doesn't stop its Undo ----------------------
+select public.set_nights('00000000-0000-0000-0000-0000000003a1', jsonb_build_array(
+  jsonb_build_object('id', '00000000-0000-0000-0000-0000000000f1', 'quick_pick', 'takeout')));
+select public.move_dish('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f0', null, 'takeout', null, null);
+select is(pg_temp.picks('00000000-0000-0000-0000-0000000000f1') ->> 'dishes', '00000000-0000-0000-0000-0000000000a3',
+  'moving tomorrow''s dinner leaves tomorrow''s hand pick on tomorrow');
+select is(pg_temp.picks('00000000-0000-0000-0000-0000000000f0') ->> 'dishes', '00000000-0000-0000-0000-0000000000a3',
+  'and tonight''s on tonight');
+select public.set_dinner_job_pick('00000000-0000-0000-0000-0000000000f0', 'dishes', '00000000-0000-0000-0000-0000000000a1');
+select lives_ok($$ select public.undo_plan_change((select max(id) from public.plan_changes
+  where night_id = '00000000-0000-0000-0000-0000000000f1' and kind = 'move')) $$, 'a hand pick after a move leaves the move undoable');
+select is(pg_temp.picks('00000000-0000-0000-0000-0000000000f0') ->> 'dishes', '00000000-0000-0000-0000-0000000000a1',
+  'and the pick stays through the undo');
 
 -- The rotation -------------------------------------------------------------------------------------------------------------------
 select is((select settings -> 'dinner_jobs' ->> 'rotation' from public.households where id = '00000000-0000-0000-0000-0000000000a0'), null, 'nothing stored means each night');

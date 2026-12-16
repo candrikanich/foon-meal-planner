@@ -64,6 +64,8 @@ struct NightChangesSection: View {
     let canPlan: Bool
     /// After an undo saved: a dish leaving the night takes its request back to open.
     let onUndone: () async -> Void
+    /// After a move was undone: the requests read again, since the server moved them with their dishes.
+    var onMoveUndone: () async -> Void = {}
 
     private static let shown = 5
 
@@ -92,6 +94,20 @@ struct NightChangesSection: View {
                     .tint(Palette.paprika)
                     .disabled(week.isBuilding || week.undoing.contains(night.id))
                     .accessibilityHint("Puts back what this night held before its last change")
+                } else if canPlan, let last = changes.first, let other = PlanActivity.partner(of: last, in: activity?.changes ?? []),
+                          PlanActivity.canUndoMove(last, among: activity?.changes ?? [], nights: week.week?.nights ?? [],
+                                                   logged: Set(dinner.logs.map(\.nightID)), away: settings.awayDates,
+                                                   today: today, library: library.meals) {
+                    Button(PlanChangeText.undoMoveTitle(last, other, today: today, calendar: calendar),
+                           systemImage: "arrow.uturn.backward") {
+                        Task {
+                            if await week.undoChange(last, partner: other) { await onMoveUndone() }
+                            await activity?.load()
+                        }
+                    }
+                    .tint(Palette.paprika)
+                    .disabled(week.isBuilding || week.undoing.contains(night.id) || week.undoing.contains(other.nightID))
+                    .accessibilityHint("Puts both nights back to what they held before the move")
                 }
                 // Anyone may write a note, so anyone may take back the newest one.
                 if let note = PlanActivity.canUndoNote(changes, on: night, today: today) {
@@ -152,6 +168,48 @@ struct NightChangesSection: View {
     .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
     .task {
         await store.load()
+        await activity.load()
+    }
+}
+
+#Preview("After a move") { afterAMovePreview() }
+#Preview("After a move, dark") { afterAMovePreview().preferredColorScheme(.dark) }
+#Preview("After a move, AX2") { afterAMovePreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func afterAMovePreview() -> some View {
+    let store = HouseholdStore.preview()
+    let today = CalendarDay(Date.now, calendar: .current)
+    let tacos = LibraryMeal.sampleLibrary[0]
+    let ann = Member.sampleFamily[0].id
+    let monday = WeekNight(id: UUID(), date: today.adding(days: 1), effort: .normal, dinnerTime: "18:00", mealID: nil,
+                           mealName: nil, quickPick: nil, locked: false, attendance: [:])
+    let tuesday = WeekNight(id: UUID(), date: today.adding(days: 2), effort: .normal, dinnerTime: "18:00", mealID: tacos.id,
+                            mealName: tacos.name, quickPick: nil, locked: false, attendance: [:])
+    let held = PlanChange.Held(mealID: tacos.id, mealName: tacos.name)
+    let moved = [
+        PlanChange(id: 2, nightID: tuesday.id, nightDate: tuesday.date, actorID: ann, kind: .move, after: held,
+                   afterLocked: false, restorable: false, createdAt: .now.addingTimeInterval(-600)),
+        PlanChange(id: 1, nightID: monday.id, nightDate: monday.date, actorID: ann, kind: .move, before: held,
+                   afterLocked: false, restorable: false, createdAt: .now.addingTimeInterval(-600))
+    ]
+    var client = WeekClient.preview(started: true)
+    client.planChanges = { _ in moved }
+    let sample = Week(planID: UUID(), start: today, approvedAt: nil, nights: [monday, tuesday])
+    client.week = { _, _ in sample }
+    let activity = PlanActivityStore(householdID: Household.sample.id, client: client)
+    let week = WeekStore(householdID: Household.sample.id, client: client)
+    return Form {
+        NightChangesSection(night: tuesday, canPlan: true) {}
+    }
+    .environment(store)
+    .environment(activity)
+    .environment(week)
+    .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
+    .environment(LibraryStore(householdID: Household.sample.id, client: .preview()))
+    .task {
+        await store.load()
+        await week.load(settings: HouseholdSettings())
         await activity.load()
     }
 }

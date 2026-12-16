@@ -474,6 +474,35 @@ final class WeekStore {
         return true
     }
 
+    // MARK: - Move a dish
+
+    /// Puts a night's dinner on another night of the week; a night with a dinner trades places with it. The server moves
+    /// everything that goes with the dish (lock, freezer item, leftovers night, list lines, request), so the week is read
+    /// back rather than guessed at. Sends what this device saw on both nights, so a stale phone is refused.
+    @discardableResult
+    func moveDish(from nightID: UUID, to targetID: UUID) async -> Bool {
+        guard !isBuilding, let night = week?.nights.first(where: { $0.id == nightID }),
+              let target = week?.nights.first(where: { $0.id == targetID }), night.id != target.id else { return false }
+        pivotNote = nil
+        let request = MoveDishRequest(from: night, to: target)
+        if let pending = lastWrite[targetID] { await pending.value }
+        let saved = await send(nightID: nightID, failure: String(localized: "Couldn't move the dinner. Check your connection and try again.")) {
+            [client] in try await client.moveDish(request)
+        }
+        guard saved else { return false }
+        followRequests(movedBetween: nightID, and: targetID)
+        unfillableNights.remove(targetID)
+        if !(await settleThenReload()) {
+            errorMessage = String(localized: "It's moved, but the week didn't refresh. Pull down to see it.")
+        }
+        return true
+    }
+
+    /// A request planned by a build follows its dish to the night it went to.
+    private func followRequests(movedBetween first: UUID, and second: UUID) {
+        requestNights = requestNights.mapValues { $0 == first ? second : $0 == second ? first : $0 }
+    }
+
     // MARK: - Undo a change
 
     /// Nights with an undo on its way: the button waits, or a second tap would queue up and be refused after the first worked.
@@ -482,15 +511,20 @@ final class WeekStore {
     /// Puts back what a night held before its last change. What it held comes from the server, which refuses if the night
     /// has moved since, so nothing's shown until the week reads back.
     @discardableResult
-    func undoChange(_ change: PlanChange) async -> Bool {
-        guard !isBuilding, !undoing.contains(change.nightID), nightIndex(change.nightID) != nil else { return false }
-        undoing.insert(change.nightID)
-        defer { undoing.remove(change.nightID) }
+    func undoChange(_ change: PlanChange, partner: PlanChange? = nil) async -> Bool {
+        let nights = [change.nightID] + (partner.map { [$0.nightID] } ?? [])
+        guard !isBuilding, nights.allSatisfy({ !undoing.contains($0) && nightIndex($0) != nil }) else { return false }
+        undoing.formUnion(nights)
+        defer { undoing.subtract(nights) }
         let saved = await send(nightID: change.nightID, failure: String(localized: "Couldn't undo it. Check your connection and try again.")) {
             [client] in try await client.undoPlanChange(change.id)
         }
         guard saved else { return false }
-        requestNights = requestNights.filter { $0.value != change.nightID }
+        if let partner {
+            followRequests(movedBetween: change.nightID, and: partner.nightID)
+        } else {
+            requestNights = requestNights.filter { $0.value != change.nightID }
+        }
         unfillableNights.remove(change.nightID)
         if !(await settleThenReload()) {
             errorMessage = String(localized: "It's undone, but the week didn't refresh. Pull down to see it.")

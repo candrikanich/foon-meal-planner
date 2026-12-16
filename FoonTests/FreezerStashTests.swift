@@ -183,7 +183,7 @@ struct FreezerStoreTests {
         let added = item(chili)
         let store = FreezerStore(householdID: Household.sample.id, client: .fake(
             items: { _ in sent.withLock { $0 == nil } ? [] : [added] },
-            add: { _, meal, made in sent.withLock { $0 = (meal, made) } }
+            add: { _, meal, made, _ in sent.withLock { $0 = (meal, made) } }
         ))
         #expect(await store.add(mealID: chili.id, madeOn: sunday))
         #expect(sent.withLock { $0?.0 } == chili.id)
@@ -211,7 +211,7 @@ struct FreezerStoreTests {
 
     @Test func aFutureDateIsItsOwnMessage() async {
         let store = FreezerStore(householdID: Household.sample.id, client: .fake(
-            add: { _, _, _ in throw PostgrestError(code: "22023", message: "future") }
+            add: { _, _, _, _ in throw PostgrestError(code: "22023", message: "future") }
         ))
         #expect(await !store.add(mealID: chili.id, madeOn: sunday))
         #expect(store.errorMessage?.contains("today") == true)
@@ -299,9 +299,10 @@ struct FreezerSwapTests {
 extension FreezerClient {
     static func fake(
         items: @escaping @Sendable (UUID) async throws -> [FreezerItem] = { _ in [] },
-        add: @escaping @Sendable (UUID, UUID, CalendarDay) async throws -> Void = { _, _, _ in },
-        setState: @escaping @Sendable (UUID, FreezerItem.State) async throws -> Void = { _, _ in }
+        add: @escaping @Sendable (UUID, UUID, CalendarDay, Int?) async throws -> Void = { _, _, _, _ in },
+        setState: @escaping @Sendable (UUID, FreezerItem.State) async throws -> Void = { _, _ in },
+        usePortion: @escaping @Sendable (UUID) async throws -> Void = { _ in }
     ) -> FreezerClient {
-        FreezerClient(items: items, add: add, setState: setState)
+        FreezerClient(items: items, add: add, setState: setState, usePortion: usePortion)
     }
 }

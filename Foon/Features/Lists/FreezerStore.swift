@@ -52,9 +52,9 @@ final class FreezerStore {
     }
 
     @discardableResult
-    func add(mealID: UUID, madeOn: CalendarDay) async -> Bool {
+    func add(mealID: UUID, madeOn: CalendarDay, portions: Int? = nil) async -> Bool {
         do {
-            try await client.add(householdID, mealID, madeOn)
+            try await client.add(householdID, mealID, madeOn, portions)
             errorMessage = nil
             await load()
             return true
@@ -67,6 +67,19 @@ final class FreezerStore {
     func setState(_ state: FreezerItem.State, item: FreezerItem) async {
         do {
             try await client.setState(item.id, state)
+            errorMessage = nil
+        } catch {
+            errorMessage = message(for: error, otherwise: String(localized: "Couldn't change that. Check your connection and try again."))
+        }
+        let refused = errorMessage
+        await load()
+        if let refused { errorMessage = refused }
+    }
+
+    /// "Use one". The server counts it down, so two phones using one each take two off, and says when it's already gone.
+    func usePortion(of item: FreezerItem) async {
+        do {
+            try await client.usePortion(item.id)
             errorMessage = nil
         } catch {
             errorMessage = message(for: error, otherwise: String(localized: "Couldn't change that. Check your connection and try again."))
