@@ -35,6 +35,24 @@ struct DinnerJobsView: View {
 
                 if !settings.jobs.isEmpty {
                     Section {
+                        Picker("Takes turns", selection: Binding(
+                            get: { settings.rotation },
+                            set: { rotation in save { await store.setDinnerJobRotation(rotation) } }
+                        )) {
+                            ForEach(DinnerRotation.allCases, id: \.self) { Text($0.title).tag($0) }
+                        }
+                    } header: {
+                        Text("How it rotates")
+                    } footer: {
+                        switch settings.rotation {
+                        case .night:
+                            Text("Someone new each night.")
+                        case .week:
+                            Text("Each job stays with one person all week, then moves on to the next. If they can't be there, someone else covers that night.")
+                        }
+                    }
+
+                    Section {
                         ForEach(eligible) { member in
                             Toggle(isOn: Binding(
                                 get: { !settings.leftOut.contains(member.id) },
@@ -69,20 +87,25 @@ struct DinnerJobsView: View {
         if let week, let tonight = week.week?.nights.first(where: { $0.date == week.todayDay }) {
             let household = store.household?.planningSettings ?? HouseholdSettings()
             let members = store.visibleMembers
-            let lines = DinnerJobs.lines(
+            let rows = DinnerJobs.rows(
                 for: tonight,
                 in: DinnerJobs.forWeek(nights: week.week?.nights ?? [], settings: settings, members: members,
                                        claims: dinner?.claims ?? [], away: household.awayDates, today: week.todayDay),
                 members: members, today: week.todayDay)
-            if !lines.isEmpty {
+            if !rows.isEmpty {
                 Section {
-                    ForEach(lines, id: \.self) { line in
-                        LabeledContent(line.title, value: line.firstName)
+                    DinnerJobRows(rows: rows, candidates: DinnerJobs.candidates(for: tonight, members: members),
+                                  canPlan: store.isPlanner) { job, member in
+                        Task { await week.setJobPick(job, to: member, nightID: tonight.id) }
                     }
                 } header: {
                     Text("Tonight")
                 } footer: {
-                    Text("Can't do it tonight? Just trade. Foon doesn't keep score.")
+                    if store.isPlanner {
+                        Text("Tap a job to pick someone else for tonight only. The turns carry on after it.")
+                    } else {
+                        Text("Can't do it tonight? Just trade. Foon doesn't keep score.")
+                    }
                 }
             }
         }

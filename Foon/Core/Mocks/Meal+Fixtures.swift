@@ -201,6 +201,9 @@ extension PlanChange {
                        createdAt: planned),
             PlanChange(id: 4, nightID: UUID(), nightDate: today, actorID: ann, kind: .note, afterNote: "Dinner at Grandma's",
                        afterLocked: false, restorable: false, createdAt: .now.addingTimeInterval(-600)),
+            PlanChange(id: 5, nightID: UUID(), nightDate: today, actorID: ann, kind: .job,
+                       afterJobPicks: [.dishes: Member.sampleFamily[1].id], afterLocked: false, restorable: false,
+                       createdAt: .now.addingTimeInterval(-300)),
             PlanChange(id: 1, nightID: UUID(), nightDate: today.adding(days: 3), actorID: ann, kind: .pick,
                        after: Held(quickPick: .takeout), afterLocked: false, restorable: true, createdAt: planned)
         ]

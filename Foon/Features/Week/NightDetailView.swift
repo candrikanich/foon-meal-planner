@@ -234,20 +234,27 @@ struct NightDetailView: View {
     private func dinnerJobs(_ night: WeekNight) -> some View {
         let settings = household.household?.planningSettings ?? HouseholdSettings()
         let members = household.visibleMembers
-        let lines = DinnerJobs.lines(
+        let rows = DinnerJobs.rows(
             for: night,
             in: DinnerJobs.forWeek(nights: week.week?.nights ?? [], settings: settings.dinnerJobs, members: members,
                                    claims: dinnerStore.claims, away: settings.awayDates, today: week.todayDay),
             members: members, today: week.todayDay)
-        if !lines.isEmpty {
+        if !rows.isEmpty {
             Section {
-                ForEach(lines, id: \.self) { line in
-                    LabeledContent(line.title, value: line.firstName)
+                DinnerJobRows(rows: rows, candidates: DinnerJobs.candidates(for: night, members: members), canPlan: canPlan) { job, member in
+                    Task {
+                        await week.setJobPick(job, to: member, nightID: night.id)
+                        await activity?.load()
+                    }
                 }
             } header: {
                 Text("Dinner jobs")
             } footer: {
-                Text("Can't do it tonight? Just trade. Foon doesn't keep score.")
+                if canPlan {
+                    Text("Tap a job to pick someone else for this night only. The turns carry on after it.")
+                } else {
+                    Text("Can't do it tonight? Just trade. Foon doesn't keep score.")
+                }
             }
         }
     }

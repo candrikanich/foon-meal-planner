@@ -411,6 +411,12 @@ final class HouseholdStore {
         await saveDinnerJobs { [client] id in try await client.setDinnerJobPerson(id, memberID, isIn) }
     }
 
+    /// Chooses whether the turns go round each night or each week. Returns whether it saved.
+    @discardableResult
+    func setDinnerJobRotation(_ rotation: DinnerRotation) async -> Bool {
+        await saveDinnerJobs { [client] id in try await client.setDinnerJobRotation(id, rotation) }
+    }
+
     private func saveDinnerJobs(_ write: @Sendable (UUID) async throws -> DinnerJobSettings) async -> Bool {
         guard let id = household?.id else { return false }
         do {

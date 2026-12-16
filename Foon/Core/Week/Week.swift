@@ -33,6 +33,8 @@ struct WeekNight: Identifiable, Equatable, Sendable {
     var stashItemID: UUID? = nil
     /// A short note anyone in the family left on the night (#406). It stays with the night through Swap and Build.
     var note: String? = nil
+    /// Who a planner handed each dinner job to for this night only (#409); the rest follows the rotation.
+    var jobPicks: [DinnerJob: UUID] = [:]
 }
 
 /// One night's pick, as `set_nights` saves it. No meal and no quick pick clears the night.
@@ -87,6 +89,10 @@ struct WeekClient: Sendable {
     var setNote: @Sendable (_ nightID: UUID, _ note: String?) async throws -> Void = { _, _ in }
     /// Puts back the words before a note change (`undo_night_note`), refused if the note has changed since.
     var undoNote: @Sendable (_ changeID: Int64) async throws -> Void = { _ in }
+    /// Hands a dinner job to someone for one night, or (nil) back to the rotation (`set_dinner_job_pick`). Planners only.
+    var setJobPick: @Sendable (_ nightID: UUID, _ job: DinnerJob, _ memberID: UUID?) async throws -> Void = { _, _, _ in }
+    /// Puts the picks back as they were before a job change (`undo_job_pick`), refused if they've changed since.
+    var undoJobPick: @Sendable (_ changeID: Int64) async throws -> Void = { _ in }
 }
 
 extension WeekClient {
@@ -203,6 +209,14 @@ extension WeekClient {
             },
             undoNote: { changeID in
                 try await client.rpc("undo_night_note", params: ["target_change": changeID]).execute()
+            },
+            setJobPick: { nightID, job, memberID in
+                try await client.rpc("set_dinner_job_pick", params: SetJobPickParams(
+                    targetNight: nightID, job: job.rawValue, targetMember: memberID
+                )).execute()
+            },
+            undoJobPick: { changeID in
+                try await client.rpc("undo_job_pick", params: ["target_change": changeID]).execute()
             }
         )
     }
@@ -222,6 +236,26 @@ private struct SetNoteParams: Encodable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(targetNight, forKey: .targetNight)
         try container.encode(newNote, forKey: .newNote)
+    }
+}
+
+private struct SetJobPickParams: Encodable, Sendable {
+    let targetNight: UUID
+    let job: String
+    let targetMember: UUID?
+
+    enum CodingKeys: String, CodingKey {
+        case job
+        case targetNight = "target_night"
+        case targetMember = "target_member"
+    }
+
+    /// Handing it back goes as an explicit null, which the function reads as "the rotation's again".
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(targetNight, forKey: .targetNight)
+        try container.encode(job, forKey: .job)
+        try container.encode(targetMember, forKey: .targetMember)
     }
 }
 
@@ -334,7 +368,7 @@ struct PlanNightRow: Decodable, Sendable {
 
     /// The columns to select for it.
     static let columns = """
-        id, date, effort, dinner_time, meal_id, quick_pick, locked, reason, leftovers_from, stash_item_id, note, meals(name), \
+        id, date, effort, dinner_time, meal_id, quick_pick, locked, reason, leftovers_from, stash_item_id, note, job_picks, meals(name), \
         night_attendance(member_id, expected, checked_in_at)
         """
 
@@ -349,11 +383,13 @@ struct PlanNightRow: Decodable, Sendable {
     let leftoversFrom: UUID?
     let stashItemID: UUID?
     let note: String?
+    let jobPicks: [String: String]?
     let meals: Meal?
     let nightAttendance: [Attendance]
 
     enum CodingKeys: String, CodingKey {
         case id, date, effort, locked, reason, meals, note
+        case jobPicks = "job_picks"
         case dinnerTime = "dinner_time"
         case mealID = "meal_id"
         case quickPick = "quick_pick"
@@ -368,7 +404,8 @@ struct PlanNightRow: Decodable, Sendable {
                   attendance: Dictionary(nightAttendance.map { ($0.memberID, $0.expected) },
                                          uniquingKeysWith: { first, _ in first }),
                   checkedIn: Set(nightAttendance.filter { $0.checkedInAt != nil }.map(\.memberID)),
-                  reason: reason, leftoversFrom: leftoversFrom, stashItemID: stashItemID, note: note)
+                  reason: reason, leftoversFrom: leftoversFrom, stashItemID: stashItemID, note: note,
+                  jobPicks: DinnerJobs.picks(from: jobPicks))
     }
 }
 
