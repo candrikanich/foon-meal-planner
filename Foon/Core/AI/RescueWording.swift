@@ -53,6 +53,7 @@ enum RescueWording {
         case .favorite: "a family favorite"
         case .somethingNew: "something new to try"
         case .quickForRushedNight: "quick for a rushed night"
+        case .quickForWeeknight: "quick for a weeknight"
         case .usesWhatsOnHand: "uses what's on hand"
         case .notHadIn: "haven't had it in a while"
         case .dueForATurn: "due for a turn"
@@ -60,7 +61,7 @@ enum RescueWording {
         case .bigBatch: "makes plenty"
         case .tradition: "a family tradition"
         case .leftoversAfterBigBatch, .leftoversNight, .takeoutOnBusiestNight, .traditionSatOut, .nobodyHome,
-             .nothingFits: nil
+             .nothingFits, .longerThanUsualWeeknight, .meatFreeNight: nil
         }
     }
 

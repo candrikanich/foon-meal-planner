@@ -397,6 +397,26 @@ final class HouseholdStore {
         }
     }
 
+    /// Sets keep-weeknights-quick or the meat-free nights count, and shows the list the server sends back. Returns whether it saved.
+    @discardableResult
+    func setPlanRule(_ rule: PlanRule) async -> Bool {
+        guard let id = household?.id else { return false }
+        do {
+            let book = try await client.setPlanRule(id, rule)
+            loadGeneration += 1
+            guard var household else { return false }
+            household.settings = household.planningSettings.withFoodRules(book)
+            phase = .ready(household)
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = (error as? PostgrestError)?.code == "42501"
+                ? String(localized: "Only planners can change food rules.")
+                : String(localized: "Couldn't save the food rule. Check your connection and try again.")
+            return false
+        }
+    }
+
     // MARK: - Dinner jobs
 
     /// Turns one job on or off, and shows the setting the server sends back. Returns whether it saved.

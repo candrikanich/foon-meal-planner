@@ -173,6 +173,12 @@ enum PlanReason: Equatable, Hashable, Sendable {
     case favorite(name: String?)
     case somethingNew
     case quickForRushedNight
+    /// Keep weeknights quick (#410): a quick dish on a night the household keeps quick.
+    case quickForWeeknight
+    /// Keep weeknights quick: the dish takes an hour or more, and nothing quicker fit.
+    case longerThanUsualWeeknight
+    /// Meat-free nights (#410): picked for a night the household wants meat-free, going by the dish's ingredients.
+    case meatFreeNight
     case usesWhatsOnHand
     /// Days since it was last made; one or more.
     case notHadIn(days: Int)
@@ -198,6 +204,11 @@ enum PlanReason: Equatable, Hashable, Sendable {
         case .favorite(nil): String(localized: "A family favorite", comment: "Reason chip")
         case .somethingNew: String(localized: "Something new", comment: "Reason chip: a dish the family hasn't tried")
         case .quickForRushedNight: String(localized: "Quick for a rushed night", comment: "Reason chip")
+        case .quickForWeeknight: String(localized: "Quick for a weeknight", comment: "Reason chip: the household keeps this night quick")
+        case .longerThanUsualWeeknight:
+            String(localized: "Takes longer; nothing quicker fit", comment: "Reason chip: a long dish on a night the household keeps quick")
+        case .meatFreeNight:
+            String(localized: "Meat-free night, by its ingredients", comment: "Reason chip: picked for a meat-free night; Foon only reads ingredients")
         case .usesWhatsOnHand: String(localized: "Uses what's on hand", comment: "Reason chip: ingredients in stock")
         case .notHadIn(let days) where days >= 14:
             String(localized: "Haven't had it in \(days / 7) weeks", comment: "Reason chip: weeks since last made")
