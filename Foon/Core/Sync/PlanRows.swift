@@ -50,9 +50,11 @@ struct NightRow: Decodable, Equatable, Sendable {
     let mealName: String?
     let quickPick: QuickPick?
     let locked: Bool
+    /// The family's note on the night (#406). Who wrote it isn't pulled: the app never shows it.
+    let note: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, date, effort, locked
+        case id, date, effort, locked, note
         case planID = "plan_id"
         case dinnerTime = "dinner_time"
         case mealID = "meal_id"
@@ -63,9 +65,9 @@ struct NightRow: Decodable, Equatable, Sendable {
     private struct EmbeddedMeal: Decodable { let name: String }
 
     init(id: UUID, planID: UUID, date: CalendarDay, effort: NightEffort, dinnerTime: String?, mealID: UUID?,
-         mealName: String?, quickPick: QuickPick?, locked: Bool) {
+         mealName: String?, quickPick: QuickPick?, locked: Bool, note: String? = nil) {
         (self.id, self.planID, self.date, self.effort, self.dinnerTime) = (id, planID, date, effort, dinnerTime)
-        (self.mealID, self.mealName, self.quickPick, self.locked) = (mealID, mealName, quickPick, locked)
+        (self.mealID, self.mealName, self.quickPick, self.locked, self.note) = (mealID, mealName, quickPick, locked, note)
     }
 
     init(from decoder: Decoder) throws {
@@ -79,6 +81,7 @@ struct NightRow: Decodable, Equatable, Sendable {
         mealName = try container.decodeIfPresent(EmbeddedMeal.self, forKey: .meal)?.name
         quickPick = try container.decodeIfPresent(QuickPick.self, forKey: .quickPick)
         locked = try container.decode(Bool.self, forKey: .locked)
+        note = try container.decodeIfPresent(String.self, forKey: .note)
     }
 }
 

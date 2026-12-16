@@ -35,7 +35,7 @@ extension SyncClient {
 
                 let nights: [NightRow] = if let plan {
                     try await client.from("plan_nights")
-                        .select("id, plan_id, date, effort, dinner_time, meal_id, quick_pick, locked, meals(name)")
+                        .select("id, plan_id, date, effort, dinner_time, meal_id, quick_pick, locked, note, meals(name)")
                         .eq("plan_id", value: plan.id)
                         .order("date")
                         .execute()
