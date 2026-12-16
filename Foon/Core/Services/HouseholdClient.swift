@@ -55,6 +55,9 @@ struct HouseholdClient: Sendable {
     /// Sets or (nil) takes away one food's rule, in the list as it is on the server, and returns the list.
     var setFoodRule: @Sendable (_ householdID: UUID, _ avoid: FoodRule.Avoid, _ nights: FoodRule.Nights?) async throws -> [FoodRule]
         = { _, _, _ in [] }
+    /// Sets or takes away keep-weeknights-quick or the meat-free nights count (#410), in the list as it is on the server, and
+    /// returns the whole list.
+    var setPlanRule: @Sendable (_ householdID: UUID, _ rule: PlanRule) async throws -> FoodRuleBook = { _, _ in FoodRuleBook() }
     /// Turns one dinner job on or off, in the setting as it is on the server, and returns the setting.
     var setDinnerJob: @Sendable (_ householdID: UUID, _ job: DinnerJob, _ isOn: Bool) async throws -> DinnerJobSettings
         = { _, _, _ in DinnerJobSettings() }
@@ -307,6 +310,10 @@ extension HouseholdClient {
                     targetHousehold: householdID, avoid: avoid, nights: nights
                 )).execute().value
                 return rules.compactMap(\.rule)
+            },
+            setPlanRule: { householdID, rule in
+                try await client.rpc("set_food_rule", params: PlanRuleParams(targetHousehold: householdID, rule: rule))
+                    .execute().value
             },
             setDinnerJob: { householdID, job, isOn in
                 try await client.rpc("set_dinner_job", params: DinnerJobParams(
@@ -750,6 +757,24 @@ private struct DinnerJobPersonParams: Encodable {
         case targetHousehold = "target_household"
         case targetMember = "target_member"
         case isIn = "is_in"
+    }
+}
+
+private struct PlanRuleParams: Encodable {
+    let targetHousehold: UUID
+    let rule: PlanRule
+
+    enum CodingKeys: String, CodingKey {
+        case avoid
+        case targetHousehold = "target_household"
+        case nights = "on_nights"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(targetHousehold, forKey: .targetHousehold)
+        try container.encode(rule.serverValues.avoid, forKey: .avoid)
+        try container.encode(rule.serverValues.onNights, forKey: .nights)
     }
 }
 

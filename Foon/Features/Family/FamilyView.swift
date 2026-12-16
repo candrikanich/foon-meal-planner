@@ -326,7 +326,7 @@ struct FamilyView: View {
     }
 
     private var foodRulesSummary: String {
-        let count = store.household?.planningSettings.foodRules.count ?? 0
+        let count = store.household?.planningSettings.foodRuleCount ?? 0
         switch count {
         case 0: return String(localized: "None", comment: "Family: the household has no food rules")
         case 1: return String(localized: "1 rule", comment: "Family: how many food rules the household has")

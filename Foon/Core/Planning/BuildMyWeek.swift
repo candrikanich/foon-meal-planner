@@ -11,6 +11,8 @@ import Foundation
 /// 2. **Takeout** on the busiest nights, a rushed one first, food rule or not.
 /// 3. **Food-rule nights** draw next if the week has any, rushed nights ahead of them, before anything else spends the few
 ///    dishes they can have.
+/// 3b. **Meat-free nights** next, spread over the open nights, each from dishes whose ingredients read as free of meat and
+///    fish (a dish that lists none can't be checked, so it never counts). Nights already holding such a dish count toward it.
 /// 4. **Special slots:** trial dishes on full-attendance nights, then leftover
 ///    nights, each after a big-batch meal when one fits. Kept nights, past ones too, count toward each setting.
 /// 5. **Fill** the rest, rushed nights first and then in date order, with a weighted draw from dishes that
@@ -38,6 +40,9 @@ enum BuildMyWeek {
         /// Halved for each dish of the same category already in the week. Never zero, so a family that mostly
         /// makes pasta still gets a full week. With the season boost, a second grill night is back to even odds.
         static let repeatInWeek = 0.5
+        /// A quick dish on a night the household keeps quick: triple the odds. It only leans: dishes that take an hour or
+        /// more are what's kept off those nights, and a quick dish still has to pass every filter.
+        static let quickOnQuickNight = 3.0
     }
 
     /// Advance prep (thawing, marinating) is measured in hours before dinner.
@@ -65,6 +70,7 @@ enum BuildMyWeek {
         state.landWanted()
         state.placeTakeout()
         state.fillFoodRuleNights(rng: &rng)
+        state.fillMeatFreeNights(rng: &rng)
         state.placeNewDishes(rng: &rng)
         state.placeLeftovers(rng: &rng)
         state.fillTheRest(rng: &rng)
@@ -106,12 +112,10 @@ enum BuildMyWeek {
         // nothing to lose. Otherwise Shuffle won't trade a dish they can make for one they can't.
         let canTakeAny = current.map(planner.needsMissingEquipment) ?? true
         for allowingMissingEquipment in canTakeAny ? [false, true] : [false] {
-            for pool in pools {
-                let pool = tomorrow.map { day in pool.filter { !planner.breaksFoodRule($0, on: day) } } ?? pool
-                guard let meal = planner.draw(for: night, from: pool, excluding: used, replacing: night.mealID,
+            let allowed = pools.map { pool in tomorrow.map { day in pool.filter { !planner.breaksFoodRule($0, on: day) } } ?? pool }
+            if let meal = planner.drawEasiest(for: night, from: allowed, excluding: used, replacing: night.mealID,
                                               requiring: feedsLeftovers ? .leftovers : nil,
-                                              allowingMissingEquipment: allowingMissingEquipment, rng: &rng)
-                else { continue }
+                                              allowingMissingEquipment: allowingMissingEquipment, rng: &rng) {
                 return NightPlan(nightID: night.id, date: night.date, pick: .meal(meal.id),
                                  reason: feedsLeftovers ? .bigBatch : planner.reason(for: meal, on: night),
                                  isKept: false)
@@ -148,14 +152,14 @@ extension BuildMyWeek {
         var picks: [Suggestion] = []
         let past = night.date < inputs.today
         while picks.count < count,
-              let meal = planner.draw(for: night, from: pool, excluding: used, replacing: night.mealID,
-                                      loggingPast: past, rng: &rng) {
+              let meal = planner.drawEasiest(for: night, from: [pool], excluding: used, replacing: night.mealID,
+                                             loggingPast: past, rng: &rng) {
             used.insert(meal.id)
             picks.append(Suggestion(mealID: meal.id, reason: planner.reason(for: meal, on: night)))
         }
         while picks.count < count,
-              let meal = planner.draw(for: night, from: pool, excluding: used, replacing: night.mealID,
-                                      allowingMissingEquipment: true, rng: &rng) {
+              let meal = planner.drawEasiest(for: night, from: [pool], excluding: used, replacing: night.mealID,
+                                             allowingMissingEquipment: true, rng: &rng) {
             used.insert(meal.id)
             picks.append(Suggestion(mealID: meal.id, reason: planner.reason(for: meal, on: night)))
         }
@@ -179,6 +183,8 @@ private struct Planner {
     let traitsByMeal: [UUID: DishTraits]
     /// What each dish looks to have, of what the household's rules ask about. Empty without rules.
     let foodRuleHits: [UUID: Set<FoodRule.Avoid>]
+    /// Dishes whose ingredients read as free of meat and fish. Empty unless the household wants meat-free nights.
+    let meatFreeIDs: Set<UUID>
 
     init(_ inputs: PlanningInputs) {
         self.inputs = inputs
@@ -194,6 +200,14 @@ private struct Planner {
         foodRuleHits = asked.isEmpty ? [:] : mealsByID.mapValues { meal in
             asked.filter { FoodRuleMatcher.looksLikeIt($0, meal: meal, library: inputs.meals) }
         }
+        meatFreeIDs = inputs.settings.meatFreeNights == 0 ? [] : Set(inputs.meals.filter {
+            FoodRuleMatcher.isMeatFree($0, library: inputs.meals)
+        }.map(\.id))
+    }
+
+    /// A night the household keeps quick (Family → Food rules).
+    func isQuickNight(_ night: PlanningNight) -> Bool {
+        inputs.settings.quickWeekdays.contains(night.date.isoWeekday)
     }
 
     func isKept(_ night: PlanningNight) -> Bool {
@@ -221,11 +235,14 @@ private struct Planner {
     /// the name and ingredients, so the card says "looks like", and Swap lists what it held back.
     /// `allowingMissingEquipment` is for when the planner is choosing (Swap, Pick for me). A build never plans such a
     /// dish on its own: nobody chose it, so the night says Nothing fits, like one where everything's been disliked.
+    /// A dish that takes an hour or more stays off a night the household keeps quick unless `allowingFullEffort`, which a draw
+    /// only asks for once nothing else fits.
     func fits(_ meal: LibraryMeal, on night: PlanningNight, loggingPast: Bool = false,
-              allowingMissingEquipment: Bool = false) -> Bool {
+              allowingMissingEquipment: Bool = false, allowingFullEffort: Bool = false) -> Bool {
         guard meal.status.isInRotation, !inputs.snoozedMealIDs.contains(meal.id) else { return false }
         if loggingPast { return true }
         if breaksFoodRule(meal, on: night.date) { return false }
+        if !allowingFullEffort, isQuickNight(night), meal.isFullEffort { return false }
         if !allowingMissingEquipment, needsMissingEquipment(meal) { return false }
         if let lastMade = historyByMeal[meal.id]?.lastMade,
            night.date.days(since: lastMade) < inputs.settings.repeatWindowDays { return false }
@@ -271,6 +288,7 @@ private struct Planner {
             * (1 + BuildMyWeek.Weight.onHand * fractionOnHand(meal))
             * (1 + BuildMyWeek.Weight.likePerReaction * likes)
             * (traitsByMeal[meal.id]?.isInSeason(night.date.season) == true ? BuildMyWeek.Weight.inSeason : 1)
+            * (isQuickNight(night) && meal.tags.contains(.quick) ? BuildMyWeek.Weight.quickOnQuickNight : 1)
     }
 
     /// Dishes in each category among those already in the week, kept nights included.
@@ -291,10 +309,12 @@ private struct Planner {
     /// `replacing` is the dish leaving this night: it can't be drawn again, but it isn't a repeat either.
     func draw(for night: PlanningNight, from pool: [LibraryMeal], excluding used: Set<UUID>,
               replacing: UUID? = nil, requiring tag: MealTag? = nil, loggingPast: Bool = false,
-              allowingMissingEquipment: Bool = false, rng: inout SeededGenerator) -> LibraryMeal? {
+              allowingMissingEquipment: Bool = false, allowingFullEffort: Bool = false,
+              rng: inout SeededGenerator) -> LibraryMeal? {
         let candidates = pool.filter { meal in
             !used.contains(meal.id)
-                && fits(meal, on: night, loggingPast: loggingPast, allowingMissingEquipment: allowingMissingEquipment)
+                && fits(meal, on: night, loggingPast: loggingPast, allowingMissingEquipment: allowingMissingEquipment,
+                        allowingFullEffort: allowingFullEffort)
                 && (tag.map { meal.tags.contains($0) } ?? true)
         }
         let counts = categoryCounts(in: used.filter { $0 != replacing })
@@ -309,6 +329,21 @@ private struct Planner {
         return candidates.last
     }
 
+    /// The first pool's draw, then the next's. On a night kept quick, a dish that takes an hour or more only comes once no pool
+    /// has anything else.
+    func drawEasiest(for night: PlanningNight, from pools: [[LibraryMeal]], excluding used: Set<UUID>,
+                     replacing: UUID? = nil, requiring tag: MealTag? = nil, loggingPast: Bool = false,
+                     allowingMissingEquipment: Bool = false, rng: inout SeededGenerator) -> LibraryMeal? {
+        for allowingFullEffort in isQuickNight(night) ? [false, true] : [false] {
+            for pool in pools {
+                if let meal = draw(for: night, from: pool, excluding: used, replacing: replacing, requiring: tag,
+                                   loggingPast: loggingPast, allowingMissingEquipment: allowingMissingEquipment,
+                                   allowingFullEffort: allowingFullEffort, rng: &rng) { return meal }
+            }
+        }
+        return nil
+    }
+
     /// The single most telling reason for the chip, from most to least personal.
     func reason(for meal: LibraryMeal, on night: PlanningNight) -> PlanReason {
         if meal.status == .trial { return .somethingNew }
@@ -318,6 +353,10 @@ private struct Planner {
             return .favorite(name: names.first)
         }
         if night.effort == .rushed { return .quickForRushedNight }
+        if isQuickNight(night) {
+            if meal.tags.contains(.quick) { return .quickForWeeknight }
+            if meal.isFullEffort { return .longerThanUsualWeeknight }
+        }
         if fractionOnHand(meal) >= 0.5 { return .usesWhatsOnHand }
         let days = daysSinceMade(meal, on: night)
         if (days ?? 0) < 14, (inputs.likes[meal.id] ?? 0) >= 3 { return .familyLikesIt }
@@ -448,9 +487,29 @@ private struct DraftState {
         let rushed = open.filter { planner.nights[$0].effort == .rushed }
         for index in rushed + ruled.filter({ !rushed.contains($0) }) {
             let night = planner.nights[index]
-            guard let meal = planner.draw(for: night, from: planner.knownMeals, excluding: used, rng: &rng)
-                ?? planner.draw(for: night, from: planner.trialMeals, excluding: used, rng: &rng) else { continue }
+            guard let meal = planner.drawEasiest(for: night, from: [planner.knownMeals, planner.trialMeals], excluding: used,
+                                                 rng: &rng) else { continue }
             fill(index, with: .meal(meal.id), reason: planner.reason(for: meal, on: night))
+        }
+    }
+
+    /// Meat-free nights (#410): as many more as the household wants, each on an open night spread across the week, from known
+    /// dishes whose ingredients read as free of meat and fish. A night such a dish can't fill is left to the rest of the
+    /// build, and a week with too few of them gets fewer meat-free nights than asked: never a dish that isn't one.
+    mutating func fillMeatFreeNights(rng: inout SeededGenerator) {
+        let wanted = planner.inputs.settings.meatFreeNights
+        let have = plans.filter { $0.pick?.mealID.map(planner.meatFreeIDs.contains) == true }.count
+        let open = openIndices
+        let needed = min(wanted - have, open.count)
+        guard needed > 0 else { return }
+        let spread = (0..<needed).map { open[(2 * $0 + 1) * open.count / (2 * needed)] }
+        let pool = planner.knownMeals.filter { planner.meatFreeIDs.contains($0.id) }
+        var missing = needed
+        for index in spread + open.filter({ !spread.contains($0) }) where missing > 0 {
+            let night = planner.nights[index]
+            guard let meal = planner.drawEasiest(for: night, from: [pool], excluding: used, rng: &rng) else { continue }
+            fill(index, with: .meal(meal.id), reason: .meatFreeNight)
+            missing -= 1
         }
     }
 
@@ -548,8 +607,7 @@ private struct DraftState {
         }
         for index in rushedFirst {
             let night = planner.nights[index]
-            let meal = planner.draw(for: night, from: planner.knownMeals, excluding: used, rng: &rng)
-                ?? planner.draw(for: night, from: planner.trialMeals, excluding: used, rng: &rng)
+            let meal = planner.drawEasiest(for: night, from: [planner.knownMeals, planner.trialMeals], excluding: used, rng: &rng)
             if let meal {
                 fill(index, with: .meal(meal.id), reason: planner.reason(for: meal, on: night))
             } else {

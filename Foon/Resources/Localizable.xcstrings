@@ -687,6 +687,9 @@
         }
       }
     },
+    "%lld a week" : {
+      "comment" : "Food rules: how many meat-free nights, 1 to 7"
+    },
     "%lld characters left" : {
 
     },
@@ -1567,6 +1570,9 @@
 
     },
     "Build my week fills these in and locks them. Swapping one changes just that week." : {
+
+    },
+    "Build my week fills this many nights with dishes whose ingredients have no meat or fish. A dish with no ingredients listed can't be checked, so it doesn't count, and a week with too few gets fewer. Foon goes by what's listed, so it can still be wrong." : {
 
     },
     "Busy evening? Mark it rushed" : {
@@ -3184,6 +3190,9 @@
     "Keep on hand is saved. The note needs a connection; try again." : {
 
     },
+    "Keep weeknights quick" : {
+
+    },
     "Keep your allergies in Foon?" : {
 
     },
@@ -3481,6 +3490,12 @@
       "comment" : "Food rule: what the household skips. Fish doesn't count"
     },
     "Meat and seafood" : {
+
+    },
+    "Meat-free night, by its ingredients" : {
+      "comment" : "Reason chip: picked for a meat-free night; Foon only reads ingredients"
+    },
+    "Meat-free nights" : {
 
     },
     "Member" : {
@@ -3830,6 +3845,9 @@
     },
     "On the next weekly list: %@" : {
       "comment" : "Keep on hand: staples running low"
+    },
+    "On the nights you pick, Build my week leans toward quick dishes and won't pick one that takes an hour or more unless nothing else fits. Swap says why." : {
+
     },
     "On the quick list for the next trip." : {
 
@@ -4201,6 +4219,12 @@
     },
     "Quick for a rushed night" : {
       "comment" : "Reason chip"
+    },
+    "Quick for a weeknight" : {
+      "comment" : "Reason chip: the household keeps this night quick"
+    },
+    "Quick nights" : {
+
     },
     "Quick picks" : {
 
@@ -4888,6 +4912,9 @@
     },
     "Takes it out of the cart" : {
 
+    },
+    "Takes longer; nothing quicker fit" : {
+      "comment" : "Reason chip: a long dish on a night the household keeps quick"
     },
     "Takes the note off this night. It shows in Recent changes with an undo." : {
 

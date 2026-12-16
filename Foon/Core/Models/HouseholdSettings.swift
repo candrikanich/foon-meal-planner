@@ -45,6 +45,11 @@ struct HouseholdSettings: Equatable, Sendable, Codable {
     /// What the household skips, and when. Read here, but written only through `set_food_rule`, which merges on the server,
     /// so it isn't encoded: a stale copy saved with other settings can't undo another planner's rule.
     var foodRules: [FoodRule] = []
+    /// ISO weekdays Build my week keeps quick (#410), empty when off. Part of the food rules list: read here, written only
+    /// through `set_food_rule`.
+    var quickWeekdays: Set<Int> = []
+    /// Nights a week Build my week fills with dishes whose ingredients have no meat or fish, 0 when off. Same list.
+    var meatFreeNights = 0
     /// Which dinner jobs the household uses, and who's left out. Read here, but written only through `set_dinner_job` and
     /// `set_dinner_job_person`, so it isn't encoded: a stale copy saved with other settings can't undo a planner's choice.
     var dinnerJobs = DinnerJobSettings()
@@ -113,7 +118,21 @@ struct HouseholdSettings: Equatable, Sendable, Codable {
     func withFoodRules(of other: HouseholdSettings) -> HouseholdSettings {
         var merged = self
         merged.foodRules = other.foodRules
+        merged.quickWeekdays = other.quickWeekdays
+        merged.meatFreeNights = other.meatFreeNights
         return merged
+    }
+
+    /// These settings, with the food rules as the server sent them back.
+    func withFoodRules(_ book: FoodRuleBook) -> HouseholdSettings {
+        var merged = self
+        (merged.foodRules, merged.quickWeekdays, merged.meatFreeNights) = (book.rules, book.quickWeekdays, book.meatFreeNights)
+        return merged
+    }
+
+    /// How many rules the household has set, for Family's summary line.
+    var foodRuleCount: Int {
+        foodRules.count + (quickWeekdays.isEmpty ? 0 : 1) + (meatFreeNights > 0 ? 1 : 0)
     }
 
     /// These settings, with the dinner jobs from `other`, which is what's known from the server.
@@ -205,8 +224,8 @@ struct HouseholdSettings: Equatable, Sendable, Codable {
         otherMissingEquipment = missing.filter { KitchenEquipment(rawValue: $0) == nil }
         showsStartCooking = (try? container.decodeIfPresent(Bool.self, forKey: .showsStartCooking)).flatMap { $0 } ?? true
         keepsMeatFrozen = (try? container.decodeIfPresent(Bool.self, forKey: .keepsMeatFrozen)).flatMap { $0 } ?? true
-        foodRules = ((try? container.decodeIfPresent([FoodRule.Lenient].self, forKey: .foodRules)) ?? nil)?
-            .compactMap(\.rule) ?? []
+        let book = ((try? container.decodeIfPresent(FoodRuleBook.self, forKey: .foodRules)) ?? nil) ?? FoodRuleBook()
+        (foodRules, quickWeekdays, meatFreeNights) = (book.rules, book.quickWeekdays, book.meatFreeNights)
         dinnerJobs = ((try? container.decodeIfPresent(DinnerJobSettings.self, forKey: .dinnerJobs)) ?? nil) ?? DinnerJobSettings()
     }
 
