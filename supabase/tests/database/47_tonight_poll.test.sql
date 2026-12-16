@@ -69,8 +69,8 @@ select throws_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-00
   '[{"quick_pick":"takeout"},{"meal_id":"00000000-0000-0000-0000-0000000005b1"}]') $$, '22023', null, 'nor another household''s');
 select throws_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', 1,
   '[{"quick_pick":"takeout"},{"quick_pick":"leftovers"}]') $$, 'FD021', null, 'too short to vote in');
-select throws_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', 1000,
-  '[{"quick_pick":"takeout"},{"quick_pick":"leftovers"}]') $$, 'FD021', null, 'or too long');
+select throws_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', -5,
+  '[{"quick_pick":"takeout"},{"quick_pick":"leftovers"}]') $$, 'FD021', null, 'or a negative one');
 
 select lives_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', 30,
   '[{"quick_pick":"takeout"},{"freezer_item_id":"00000000-0000-0000-0000-0000000006a1"}]') $$, 'anyone can start one, not only a planner');

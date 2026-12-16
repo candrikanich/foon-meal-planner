@@ -27,6 +27,14 @@ struct PollClosingTests {
 
     // MARK: - What's offered
 
+    /// What goes to the server with dinner gone is a little past its floor (now + 10 minutes); the server caps that to the floor
+    /// instead of refusing it, and is never asked for less than the floor.
+    @Test func withDinnerGoneTheClientAsksForTheFloorPlusItsCushion() {
+        guard case .at(let asked) = PollClosing.settled(.minutes(30), now: now, dinner: minutes(-60)) else { Issue.record("expected a time"); return }
+        let overFloor = asked.timeIntervalSince(now) - PollClosing.minimumLead
+        #expect(overFloor >= 0 && overFloor <= 90)
+    }
+
     @Test func presetsThatFitBeforeDinnerAreOffered() {
         #expect(PollClosing.presets(now: now, dinner: minutes(240)) == [30, 60, 120])
         #expect(PollClosing.presets(now: now, dinner: minutes(90)) == [30, 60])

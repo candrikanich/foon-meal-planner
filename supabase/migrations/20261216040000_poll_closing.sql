@@ -1,5 +1,7 @@
 -- Choose when a tonight poll closes (#411). A preset sends minutes, "at a time" sends the moment. Either way it has to close
 -- no sooner than ten minutes from now and no later than tonight's dinner, and the server holds that line, not only the app.
+-- Too soon is refused; too late is capped at the latest (dinner, or ten minutes out when dinner's closer than that), so an older
+-- build sending 15, 30 or 60 minutes, or the app's rounded earliest time after dinner, still starts a poll.
 -- The poll's push timing already reads closes_at, so it follows. Replaces the three-argument function (the last version of it).
 
 drop function public.start_tonight_poll(uuid, integer, jsonb);
@@ -35,15 +37,16 @@ begin
     raise exception 'a poll is already open' using errcode = 'FD018';
   end if;
   -- Minutes (a preset) or a moment (a chosen time), never both. Either way it closes between ten minutes from now and dinner;
-  -- with dinner closer than that, or gone, ten minutes is still what voting gets.
+  -- with dinner closer than that, or gone, ten minutes is still what voting gets. The cap is never below the floor.
   if (minutes is null) = (close_at is null) then
     raise exception 'give minutes or a closing time' using errcode = '22023';
   end if;
   closing := coalesce(close_at, asked_at + make_interval(mins => minutes));
   dinner := public.night_dinner_at(night.id);
-  if closing < asked_at + interval '10 minutes' or closing > greatest(dinner, asked_at + interval '10 minutes') then
-    raise exception 'a poll closes from 10 minutes from now until dinner' using errcode = 'FD021';
+  if closing < asked_at + interval '10 minutes' then
+    raise exception 'a poll stays open for at least 10 minutes' using errcode = 'FD021';
   end if;
+  closing := least(closing, greatest(dinner, asked_at + interval '10 minutes'));
   if jsonb_typeof(choices) is distinct from 'array' or jsonb_array_length(choices) not between 2 and 6 then
     raise exception 'a poll has 2 to 6 options' using errcode = '22023';
   end if;
