@@ -284,6 +284,21 @@ final class SyncService {
         try? context.save()
     }
 
+    /// The week starting `start` as the last pull left it, for This Week when the server can't be read (#419). Nil when the phone
+    /// holds no plan for that week: only the current week's is cached.
+    func cachedWeek(start: CalendarDay) -> OfflineWeek? {
+        let household = householdID
+        let weekStart = start.isoString
+        let plans = (try? context.fetch(FetchDescriptor<CachedPlan>(predicate: #Predicate {
+            $0.householdID == household && $0.weekStart == weekStart
+        }))) ?? []
+        guard let plan = plans.first else { return nil }
+        let nights = (try? context.fetch(FetchDescriptor<CachedNight>(predicate: #Predicate {
+            $0.householdID == household
+        }))) ?? []
+        return plan.offlineWeek(nights: nights)
+    }
+
     private func pendingChanges() -> [PendingChange] {
         let household = householdID
         let descriptor = FetchDescriptor<PendingChange>(
@@ -301,7 +316,7 @@ final class SyncService {
         try context.delete(model: CachedItem.self, where: #Predicate { $0.householdID == household })
 
         let names = Dictionary(uniqueKeysWithValues: snapshot.items.map { ($0.id, $0.canonicalName) })
-        snapshot.plan.map { context.insert(CachedPlan($0)) }
+        snapshot.plan.map { context.insert(CachedPlan($0, pulledAt: .now)) }
         snapshot.nights.forEach { context.insert(CachedNight($0, householdID: household)) }
         snapshot.items.forEach { context.insert(CachedItem($0)) }
         for row in snapshot.listItems {

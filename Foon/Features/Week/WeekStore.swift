@@ -18,6 +18,20 @@ final class WeekStore {
     /// What that swap put on the quick list, until it's dismissed or the next swap.
     private(set) var pivotNote: String?
     var showingNextWeek = false
+    /// True while the week on screen is the last one read, not a fresh one (#419), and `offlineAsOf` is when that read was (nil
+    /// for a copy saved before the time was kept). The family sees "Offline, as of <time>"; nothing here pretends a change saved,
+    /// and a successful read clears it.
+    private(set) var isShowingLastRead = false
+    private(set) var offlineAsOf: Date?
+    /// When `week` last came from the server, so a read that fails keeps showing it with its own time.
+    private var readAt: Date?
+    /// The week as the server last confirmed it: a read, plus each night a save since has taken. A save that fails puts the
+    /// week back to this, never to something older, and never leaves the unsaved tap on screen.
+    private var confirmed: Week?
+    /// Saves out per night, so a night is only confirmed once nothing later is waiting on it.
+    private var savesOut: [UUID: Int] = [:]
+    /// The phone's copy of a week from its last pull, for when the server can't be read. Set by This Week from the sync service.
+    @ObservationIgnored var offlineCopy: (@MainActor (CalendarDay) -> OfflineWeek?)?
 
     let householdID: UUID
     private let client: WeekClient
@@ -87,13 +101,18 @@ final class WeekStore {
             guard start == self.start else { return }
             self.traditions = traditions
             traditionsLoaded = true
-            week = loaded
+            received(loaded)
             hasLoaded = true
             errorMessage = nil
         } catch {
             // A load cancelled by a newer one (the week switched, the view went away) isn't a failure.
             guard start == self.start, !Self.isCancellation(error) else { return }
-            errorMessage = String(localized: "Couldn't load the week. Check your connection and try again.")
+            if showLastRead(after: error, start: start) {
+                hasLoaded = true
+                errorMessage = nil
+            } else {
+                errorMessage = String(localized: "Couldn't load the week. Check your connection and try again.")
+            }
         }
     }
 
@@ -104,7 +123,7 @@ final class WeekStore {
         do {
             let created = try await client.create(householdID, start)
             guard start == self.start else { return }
-            week = created
+            received(created)
             errorMessage = nil
         } catch {
             guard start == self.start else { return }
@@ -123,7 +142,7 @@ final class WeekStore {
         do {
             let filled = try await client.create(householdID, start)
             guard start == self.start else { return }
-            self.week = filled
+            received(filled)
         } catch {
             // Not urgent: they'll be filled in next time the week opens.
         }
@@ -339,6 +358,7 @@ final class WeekStore {
         do {
             try await client.setNights(planID, updates)
             errorMessage = nil
+            confirm(updates.map(\.nightID))
             // An unlocked half of a doubled pair or a freezer night: the server moved the other end.
             if touchesLink {
                 noteListChanged()
@@ -577,6 +597,8 @@ final class WeekStore {
             if week?.planID == planID {
                 week?.approvedAt = .now
                 week?.listStale = false
+                confirmed?.approvedAt = week?.approvedAt
+                confirmed?.listStale = false
             }
             errorMessage = nil
             Analytics.capture(.weekApproved)
@@ -698,12 +720,15 @@ final class WeekStore {
     private func send(nightID: UUID, failure: String, refused: [String: String] = [:],
                       _ write: @escaping @Sendable () async throws -> Void) async -> Bool {
         writesStarted += 1
+        savesOut[nightID, default: 0] += 1
         let previous = lastWrite[nightID]
         let task = Task { () -> Bool in
             _ = await previous?.value
+            defer { savesOut[nightID, default: 1] -= 1 }
             do {
                 try await write()
                 errorMessage = nil
+                confirm([nightID], afterSavesOut: 1)
                 return true
             } catch {
                 errorMessage = (error as? PostgrestError)?.code.flatMap { refused[$0] } ?? message(for: error, otherwise: failure)
@@ -718,9 +743,16 @@ final class WeekStore {
     /// After a refused write, show what the server has rather than guessing which tap to undo. Returns whether it read.
     @discardableResult
     private func reload() async -> Bool {
-        guard let start, let loaded = try? await client.week(householdID, start) else { return false }
-        if start == self.start { week = loaded }
-        return true
+        guard let start else { return false }
+        do {
+            let loaded = try await client.week(householdID, start)
+            if start == self.start { received(loaded) }
+            return true
+        } catch {
+            // The tap that failed is still on screen as if it had saved: put the week back as the last pull had it.
+            if start == self.start { showLastRead(after: error, start: start) }
+            return false
+        }
     }
 
     /// A read after a write that went through: other taps may be on their way, so it waits for them, and goes again if
@@ -735,7 +767,7 @@ final class WeekStore {
             guard started == writesStarted else { continue }
             guard let loaded = try? await client.week(householdID, start) else { return false }
             guard started == writesStarted else { continue }
-            if start == self.start { week = loaded }
+            if start == self.start { received(loaded) }
             return true
         }
         return false
@@ -762,6 +794,60 @@ final class WeekStore {
         default:
             return otherwise
         }
+    }
+
+    func readOffline(from sync: SyncService?) {
+        guard let sync else { return }
+        offlineCopy = { @MainActor start in sync.cachedWeek(start: start) }
+    }
+
+    /// A week the server just gave: it's fresh, so it's no longer "as of" anything.
+    private func received(_ loaded: Week?) {
+        week = loaded
+        confirmed = loaded
+        readAt = loaded == nil ? nil : now()
+        offlineAsOf = nil
+        isShowingLastRead = false
+    }
+
+    /// A save went through: those nights are as the server has them now, once nothing later is waiting on them.
+    private func confirm(_ ids: [UUID], afterSavesOut waiting: Int = 0) {
+        guard let week, var base = confirmed, base.planID == week.planID else { return }
+        for id in ids where (savesOut[id] ?? 0) <= waiting {
+            guard let shown = week.nights.first(where: { $0.id == id }),
+                  let index = base.nights.firstIndex(where: { $0.id == id }) else { continue }
+            base.nights[index] = shown
+        }
+        confirmed = base
+    }
+
+    /// The server couldn't be reached: shows the week as the server last confirmed it, with the time of that read, or the phone's
+    /// copy from its last pull when that's newer (or nothing was read this time). The unsaved tap never stays on screen. Returns
+    /// whether there's a week to show; a read that failed for any other reason is still an error.
+    @discardableResult
+    private func showLastRead(after error: any Error, start: CalendarDay) -> Bool {
+        guard OfflineReplay.classify(error) == .offline else { return false }
+        let held = confirmed?.start == start ? confirmed : nil
+        let copy = offlineCopy?(start).flatMap { $0.week.start == start ? $0 : nil }
+        if let copy, held == nil || (copy.pulledAt ?? .distantPast) > (readAt ?? .distantPast) {
+            week = copy.week
+            confirmed = copy.week
+            readAt = copy.pulledAt
+            offlineAsOf = copy.pulledAt
+        } else if let held {
+            week = held
+            offlineAsOf = readAt
+        } else {
+            return false
+        }
+        isShowingLastRead = true
+        return true
+    }
+
+    /// Allergy checks while the week is the phone's last read: whoever was home then is who's checked, and since a new member's
+    /// allergy could be the one missing, a dish it can find says they may be out of date, whatever the library last read.
+    func lookup(_ library: LibraryLookup) -> LibraryLookup {
+        isShowingLastRead && library == .loaded ? .failed : library
     }
 
     private func nightIndex(_ id: UUID) -> Int? {

@@ -61,10 +61,10 @@ struct MoveDishSheet: View {
     private func row(_ option: MoveDish.Option, from night: WeekNight) -> some View {
         let target = option.night
         let arriving = MoveDish.allergyCheck(of: night, on: target, library: library.meals, allergies: library.allergies,
-                                             lookup: library.lookup)
+                                             lookup: week.lookup(library.lookup))
         let leaving = option.isTrade
             ? MoveDish.allergyCheck(of: target, on: night, library: library.meals, allergies: library.allergies,
-                                    lookup: library.lookup)
+                                    lookup: week.lookup(library.lookup))
             : AllergyCheck()
         let day = DayCardText.dayLabel(for: target.date, today: week.todayDay, calendar: settings.dayCalendar)
         let reason = option.blocker.map { MoveDish.reason($0, today: week.todayDay, calendar: settings.dayCalendar) }

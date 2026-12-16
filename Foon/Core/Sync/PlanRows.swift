@@ -31,12 +31,15 @@ struct PlanRow: Decodable, Equatable, Sendable {
     let householdID: UUID
     let weekStart: CalendarDay
     let approvedAt: Date?
+    /// `plans.list_stale`: nil from an older query, which reads as not stale.
+    var listStale: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
         case id
         case householdID = "household_id"
         case weekStart = "week_start"
         case approvedAt = "approved_at"
+        case listStale = "list_stale"
     }
 }
 
@@ -50,9 +53,21 @@ struct NightRow: Decodable, Equatable, Sendable {
     let mealName: String?
     let quickPick: QuickPick?
     let locked: Bool
+    /// The family's note on the night (#406). Who wrote it isn't pulled: the app never shows it.
+    let note: String?
+    /// What This Week draws offline (#419): the rest of what a night holds, as `PlanNightRow` selects it.
+    var reason: String? = nil
+    var leftoversFrom: UUID? = nil
+    var stashItemID: UUID? = nil
+    var attendance: [PlanNightRow.Attendance] = []
+    var jobPicks: [String: String]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, date, effort, locked
+        case id, date, effort, locked, note, reason
+        case leftoversFrom = "leftovers_from"
+        case stashItemID = "stash_item_id"
+        case attendance = "night_attendance"
+        case jobPicks = "job_picks"
         case planID = "plan_id"
         case dinnerTime = "dinner_time"
         case mealID = "meal_id"
@@ -63,9 +78,13 @@ struct NightRow: Decodable, Equatable, Sendable {
     private struct EmbeddedMeal: Decodable { let name: String }
 
     init(id: UUID, planID: UUID, date: CalendarDay, effort: NightEffort, dinnerTime: String?, mealID: UUID?,
-         mealName: String?, quickPick: QuickPick?, locked: Bool) {
+         mealName: String?, quickPick: QuickPick?, locked: Bool, note: String? = nil, reason: String? = nil,
+         leftoversFrom: UUID? = nil, stashItemID: UUID? = nil, attendance: [PlanNightRow.Attendance] = [],
+         jobPicks: [String: String]? = nil) {
         (self.id, self.planID, self.date, self.effort, self.dinnerTime) = (id, planID, date, effort, dinnerTime)
-        (self.mealID, self.mealName, self.quickPick, self.locked) = (mealID, mealName, quickPick, locked)
+        (self.mealID, self.mealName, self.quickPick, self.locked, self.note) = (mealID, mealName, quickPick, locked, note)
+        (self.reason, self.leftoversFrom, self.stashItemID) = (reason, leftoversFrom, stashItemID)
+        (self.attendance, self.jobPicks) = (attendance, jobPicks)
     }
 
     init(from decoder: Decoder) throws {
@@ -79,6 +98,12 @@ struct NightRow: Decodable, Equatable, Sendable {
         mealName = try container.decodeIfPresent(EmbeddedMeal.self, forKey: .meal)?.name
         quickPick = try container.decodeIfPresent(QuickPick.self, forKey: .quickPick)
         locked = try container.decode(Bool.self, forKey: .locked)
+        note = try container.decodeIfPresent(String.self, forKey: .note)
+        reason = try container.decodeIfPresent(String.self, forKey: .reason)
+        leftoversFrom = try container.decodeIfPresent(UUID.self, forKey: .leftoversFrom)
+        stashItemID = try container.decodeIfPresent(UUID.self, forKey: .stashItemID)
+        attendance = try container.decodeIfPresent([PlanNightRow.Attendance].self, forKey: .attendance) ?? []
+        jobPicks = try container.decodeIfPresent([String: String].self, forKey: .jobPicks)
     }
 }
 

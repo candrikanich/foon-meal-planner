@@ -24,7 +24,7 @@ extension SyncClient {
         SyncClient(
             fetchSnapshot: { householdID, today in
                 let plans: [PlanRow] = try await client.from("plans")
-                    .select("id, household_id, week_start, approved_at")
+                    .select("id, household_id, week_start, approved_at, list_stale")
                     .eq("household_id", value: householdID)
                     .lte("week_start", value: today.isoString)
                     .order("week_start", ascending: false)
@@ -35,7 +35,7 @@ extension SyncClient {
 
                 let nights: [NightRow] = if let plan {
                     try await client.from("plan_nights")
-                        .select("id, plan_id, date, effort, dinner_time, meal_id, quick_pick, locked, meals(name)")
+                        .select("plan_id, " + PlanNightRow.columns)
                         .eq("plan_id", value: plan.id)
                         .order("date")
                         .execute()

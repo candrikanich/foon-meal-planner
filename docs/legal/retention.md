@@ -75,7 +75,7 @@ open since the new wordings came into force, `20261119000000_agreements_in_force
 | --- | --- | --- | --- |
 | Tonight polls and their votes | 8 weeks | Poll created | A |
 | Plan activity (`plan_changes`), including the words of a night's note (#406) and the dinner job picks before and after a hand pick (#409, `job` and `job_undo` entries; member ids only) | 8 weeks | Change made | A |
-| A kid's note on a night (`plan_nights.note`, with who wrote it) | Until the night is deleted with its household; a kid's go when their data does (consent withdrawn 30 days, a removed kid anonymized at 12 months, or a parent deletes everything about them) | Note written | A, K (`clear_member_notes`, triggers on `members`) |
+| A kid's note on a night (`plan_nights.note`, with who wrote it) | Until the night is deleted with its household; a kid's go when their data does (consent withdrawn 30 days, a removed kid anonymized at 12 months, or a parent deletes everything about them). The note's words are also in each family phone's offline cache (`CachedNight`, no author); a pull replaces them, so a cleared note leaves a phone at its next sync, and sign-out wipes them | Note written | A, K (`clear_member_notes`, triggers on `members`) |
 | Dinner jobs a planner handed to someone for a night (`plan_nights.job_picks`, #409): job and member id only, no words | Until the night is deleted with its household. A deleted profile's id is taken out of every pick and log entry at once; an anonymized or withdrawn kid stays in the family under the name it already shows | Pick made | A, K (`clear_member_job_picks`, trigger on `members` delete) |
 | Reminder log (`notification_log`): kind, night, times | 8 weeks | Row created | A |
 | Push notifications queued or sent (`push_outbox`) | 8 weeks | Row created | P |
@@ -314,7 +314,12 @@ database.
 
 ## Data on your device
 
-Foon's offline copy (this week's and next week's plan and lists) is erased when you sign out or your household is gone.
+Foon's offline copy is erased when you sign out or your household is gone. It holds the lists, the reminder copy of the plan
+(this week and next, and last week for the recap, with who's home, check-ins, who's cooking and what was rated), and the
+current week's plan for This Week (#419): each night's dish, effort, who's home, the family's note on it (without who wrote
+it), and any dinner job picks, with the time of the pull. Every pull replaces it, so what the server has cleared (a kid's note
+when their data goes) leaves the phone at its next sync. It holds no allergies and no member names: those are read from the
+server and kept only while the app is open.
 Calendar times, receipt photos, dinner-memory photos and shared files are never stored by Foon's servers; see the
 Privacy Policy.
 

@@ -142,7 +142,7 @@ struct RescueSheet: View {
 
     private func withLookup(_ idea: TonightRescue.Idea) -> TonightRescue.Idea {
         TonightRescue.Idea(kind: idea.kind, title: idea.title, why: idea.why, minutes: idea.minutes,
-                           isEstimate: idea.isEstimate, allergies: RescueRow.allergyCheck(idea, lookup: library.lookup),
+                           isEstimate: idea.isEstimate, allergies: RescueRow.allergyCheck(idea, lookup: week.lookup(library.lookup)),
                            swapChoice: idea.swapChoice, reason: idea.reason, everythingIn: idea.everythingIn)
     }
 

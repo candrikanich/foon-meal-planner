@@ -1617,6 +1617,9 @@
     "Changes the night's effort to rushed" : {
 
     },
+    "Changes to the plan need a connection" : {
+
+    },
     "Changes whether they're home" : {
 
     },
@@ -3853,6 +3856,12 @@
       "comment" : "Family: the household doesn't use dinner jobs"
     },
     "Off: Foon keeps no allergies for your household. Turn this on to add them again." : {
+
+    },
+    "Offline, as of %@" : {
+
+    },
+    "Offline, showing the last time Foon connected" : {
 
     },
     "Oldest first. Planners see these in Swap, with allergy flags for whoever's home that night." : {

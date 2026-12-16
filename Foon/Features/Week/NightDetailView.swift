@@ -71,7 +71,7 @@ struct NightDetailView: View {
                                        library: library.meals, allergies: library.allergies, settings: settings,
                                        today: week.todayDay, minuteNow: settings.minuteOfDay(),
                                        isAway: night.readsAway(in: settings.awayDates, today: week.todayDay),
-                                       lookup: library.lookup)
+                                       lookup: week.lookup(library.lookup))
         return TonightSheet.warnings(model.badges)
     }
 
@@ -350,7 +350,7 @@ struct NightDetailView: View {
     private func cookMode(_ meal: LibraryMeal, night: WeekNight) -> some View {
         CookModeView(meal: meal,
                      allergies: CookAllergies.check(meal: meal, tonight: night, library: library.meals,
-                                                    allergies: library.allergies, lookup: library.lookup),
+                                                    allergies: library.allergies, lookup: week.lookup(library.lookup)),
                      servingNotes: ServingNotes.lines(library.servingNotes, mealID: meal.id, home: night.home,
                                                       members: household.visibleMembers),
                      notesAreTonight: true)
