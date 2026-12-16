@@ -525,7 +525,7 @@ The plan produces one weekly list; pivots and running-out moments produce the qu
 
 **Pantry state without counting.** Receipt scanned: items count as on hand and staples flip to in (built, #61: a confirmed receipt checks each item off the lists and puts a keep-on-hand item back to in, listed or not; nothing else has a stock to change). Meal confirmed: its ingredients count as used. Backup dinner cooked: marked used and lands on the list to restock (not built yet).
 
-**Offline.** The lists and the week's plan are cached on device; check-offs sync when signal returns.
+**Offline.** The lists and store mode work from a copy on the device, and check-offs sync when signal returns. The week's plan is cached for store mode and the lists, but This Week itself needs a connection for now: offline it says it couldn't load the week (showing it offline is #419).
 
 **Receipts (Phase 3; forwarded email, #237).** Photo of the receipt, or a forwarded digital receipt email. Direct retailer APIs are parked: chains rarely expose purchase history to outside apps. Receipts mark items bought, clear them from the list, and teach the app the family's staples ("Add apples to keep-on-hand?"). Hard part: normalizing receipt abbreviations to canonical items, improved by user corrections.
 
