@@ -152,6 +152,21 @@ struct DinnerRotationTests {
         #expect(assigned[nights[1].id]?.contains { $0.memberID == owner } == false)
     }
 
+    @Test func aCoverNeverTakesAnotherJobsOwnerWhoIsHome() {
+        let three = family.prefix(3).map(\.id)
+        let nights = week(home: Set(three))
+        let owners = forWeek(nights, weekly)[nights[0].id] ?? []
+        let setTable = owners.first { $0.job == .setTable }!.memberID
+        let dishes = owners.first { $0.job == .dishes }!.memberID
+        let cover = three.first { $0 != setTable && $0 != dishes }!
+        let claim = NightClaim(nightID: nights[1].id, memberID: setTable, date: nights[1].date)
+        let assigned = DinnerJobs.forWeek(nights: nights, settings: weekly, members: Array(family.prefix(3)), claims: [claim],
+                                          away: [], today: sunday)
+        let cooked = assigned[nights[1].id] ?? []
+        #expect(cooked.first { $0.job == .dishes }?.memberID == dishes, "the dishes stay with their owner")
+        #expect(cooked.first { $0.job == .setTable }?.memberID == cover, "and the one who's free covers")
+    }
+
     @Test func eachNightStillRotates() {
         let assigned = forWeek(week())
         let who = Set(assigned.values.compactMap { $0.first { $0.job == .dishes }?.memberID })

@@ -124,9 +124,14 @@ enum DinnerJobs {
                 .sorted { (jobTurns[$0.element, default: 0], $0.offset) < (jobTurns[$1.element, default: 0], $1.offset) }
                 .map(\.element)
             var tonight: [Assignment] = []
+            var pending = Set(leastDoneFirst)
             for job in leastDoneFirst {
+                pending.remove(job)
                 let owner = settings.rotation == .week ? free.firstIndex(of: weekOwners[job] ?? order[0]) : nil
-                let next = owner.map { (offset: $0, element: free[$0]) } ?? free.enumerated().min { lhs, rhs in
+                // A cover for an owner who can't do it never takes another job's owner who's home to do their own.
+                let held = settings.rotation == .week ? Set(pending.compactMap { weekOwners[$0] }) : []
+                let next = owner.map { (offset: $0, element: free[$0]) }
+                    ?? free.enumerated().filter({ !held.contains($0.element) }).min { lhs, rhs in
                     let left = (total[lhs.element, default: 0], perJob[job]?[lhs.element] ?? 0, lhs.offset)
                     let right = (total[rhs.element, default: 0], perJob[job]?[rhs.element] ?? 0, rhs.offset)
                     return left < right

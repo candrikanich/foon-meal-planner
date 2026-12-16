@@ -28,8 +28,14 @@ struct DinnerJobRows: View {
     private func picker(_ row: DinnerJobs.Row) -> some View {
         Menu {
             ForEach(choices(for: row)) { member in
-                Button(member.firstName, systemImage: member.id == row.member.id ? "checkmark" : "") {
+                Button {
                     onPick(row.job, member.id)
+                } label: {
+                    if member.id == row.member.id {
+                        Label(member.firstName, systemImage: "checkmark")
+                    } else {
+                        Text(member.firstName)
+                    }
                 }
             }
             if row.byHand {
