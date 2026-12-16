@@ -103,6 +103,9 @@ final class HouseholdStore {
         household?.owner == userID || me?.role == .planner
     }
 
+    /// Planners (and the owner) rename the household; the server refuses anyone else.
+    var canRenameHousehold: Bool { isPlanner }
+
     /// Planners and parents export the household's data: a parent has the right to review their kid's (COPPA 312.6).
     /// The server exports only what the caller can read, so a parent who doesn't plan gets no other adult's private rows.
     var canExport: Bool { isPlanner || canManagePeople }
@@ -290,6 +293,34 @@ final class HouseholdStore {
     var needsOnboarding: Bool {
         guard let household else { return false }
         return household.owner == userID && !household.planningSettings.onboarded
+    }
+
+    /// Renames the household and changes its emoji (#412), with setup's rule for the name. Everyone else's phone shows it the
+    /// next time it loads (the Week tab does that on coming forward). Returns whether it is saved.
+    func renameHousehold(to rawName: String, emoji: String?) async -> Bool {
+        guard canRenameHousehold, let household else { return false }
+        guard let name = Household.validatedName(rawName) else {
+            errorMessage = String(localized: "A household name is 1 to 50 characters.")
+            return false
+        }
+        let emoji = emoji.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        if name == household.name, emoji == household.emoji { return true }
+        do {
+            try await client.renameHousehold(household.id, name, emoji)
+            loadGeneration += 1
+            // Looked up after the wait: a reload may have brought in what another planner changed.
+            guard var current = self.household else { return false }
+            current.name = name
+            current.emoji = emoji
+            phase = .ready(current)
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = (error as? PostgrestError)?.code == "42501"
+                ? String(localized: "Only planners can rename the household.")
+                : String(localized: "Couldn't rename the household. Check your connection and try again.")
+            return false
+        }
     }
 
     /// Saves the household's settings (merged on the server). Returns whether it saved.

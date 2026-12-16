@@ -4,8 +4,6 @@
 import SwiftUI
 
 struct CreateHouseholdView: View {
-    static let emojiChoices = ["🏡", "🌮", "🍝", "🍕", "🥘", "🍲", "🌻", "⭐️"]
-
     @Environment(HouseholdStore.self) private var store
     @Environment(SessionStore.self) private var session
     @State private var name = ""
@@ -149,21 +147,7 @@ struct CreateHouseholdView: View {
                     }
 
                     Section("Pick an emoji") {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 44))], spacing: Spacing.s) {
-                            ForEach(Self.emojiChoices, id: \.self) { choice in
-                                Button {
-                                    emoji = choice
-                                } label: {
-                                    Text(choice)
-                                        .font(.title2)
-                                        .frame(width: 44, height: 44)
-                                        .background(Circle().fill(emoji == choice ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear)))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Household emoji \(choice)")
-                                .accessibilityAddTraits(emoji == choice ? .isSelected : [])
-                            }
-                        }
+                        HouseholdEmojiGrid(choices: Household.emojiChoices, selection: $emoji)
                     }
 
                     Section {

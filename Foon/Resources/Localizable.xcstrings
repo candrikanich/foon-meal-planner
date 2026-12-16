@@ -1032,10 +1032,16 @@
     "A favorite you haven't had in a while: %@" : {
       "comment" : "Weekly recap: a family favorite not made in six weeks or more"
     },
+    "A household name is 1 to 50 characters." : {
+
+    },
     "A kid's can be quieter than the family's, never louder. Quiet hours and the weekly limit still apply." : {
 
     },
     "A kid's notifications can't be more than the family's." : {
+
+    },
+    "A last name or a nickname. Everyone in your household will see it, and it goes in the invites you send." : {
 
     },
     "A last name or a nickname. Everyone you invite will see it." : {
@@ -1960,6 +1966,9 @@
     "Couldn't remove your allergies. Check your connection and try again." : {
 
     },
+    "Couldn't rename the household. Check your connection and try again." : {
+
+    },
     "Couldn't restore purchases. Check your connection and try again." : {
 
     },
@@ -2267,6 +2276,9 @@
     },
     "Edit %@" : {
       "comment" : "Member editor title: first name"
+    },
+    "Edit household" : {
+
     },
     "Edit note" : {
 
@@ -3928,6 +3940,9 @@
 
     },
     "Only planners can hide a comment." : {
+
+    },
+    "Only planners can rename the household." : {
 
     },
     "Only planners see this. A word in person goes further than a reminder." : {

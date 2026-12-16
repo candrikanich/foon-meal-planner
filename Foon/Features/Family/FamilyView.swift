@@ -7,6 +7,7 @@ struct FamilyView: View {
     @Environment(LibraryStore.self) private var library
     @State private var addingMember = false
     @State private var editingRhythm = false
+    @State private var renaming = false
     @State private var confirmingSignOutEverywhere = false
     @State private var deletingAccount = false
     @State private var deletingHousehold = false
@@ -37,6 +38,9 @@ struct FamilyView: View {
                                 }
                             }
                             .accessibilityElement(children: .combine)
+                            if store.canRenameHousehold {
+                                Button("Edit household", systemImage: "pencil") { renaming = true }
+                            }
                         }
                         if isOwner, store.isUnsharedSample {
                             Section {
@@ -301,6 +305,9 @@ struct FamilyView: View {
             .sheet(isPresented: $deletingHousehold) { DeleteHouseholdView() }
             .sheet(isPresented: $addingMember) { MemberEditorView(member: nil) }
             .sheet(isPresented: $editingRhythm) { HouseholdRhythmView(store: store) }
+            .sheet(isPresented: $renaming) {
+                if let household = store.household { RenameHouseholdView(household: household) }
+            }
         }
     }
 

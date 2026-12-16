@@ -10,6 +10,16 @@ struct Household: Codable, Equatable, Identifiable, Sendable {
 
     var planningSettings: HouseholdSettings { settings ?? HouseholdSettings() }
 
+    /// The eight emoji setup offers, and the same eight when renaming (#412).
+    static let emojiChoices = ["🏡", "🌮", "🍝", "🍕", "🥘", "🍲", "🌻", "⭐️"]
+
+    /// The grid when renaming: setup's eight, with the one this household already has first if it isn't among them
+    /// (the sample family's 🧪), so changing the name never loses the emoji.
+    var emojiOptions: [String] {
+        guard let emoji, !emoji.isEmpty, !Self.emojiChoices.contains(emoji) else { return Self.emojiChoices }
+        return [emoji] + Self.emojiChoices
+    }
+
     /// Trimmed name if it fits the database's 1–50 character rule.
     static func validatedName(_ raw: String) -> String? {
         let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
