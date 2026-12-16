@@ -741,9 +741,6 @@
     "%lld min" : {
       "comment" : "Plan it hero: the dish's cook time\nTonight rescue: how long there is to get dinner on the table\nTonight rescue: the dish's own time to dinner"
     },
-    "%lld minutes" : {
-      "comment" : "How long a tonight poll runs"
-    },
     "%lld months ago" : {
       "comment" : "Freezer stash: how long ago"
     },
@@ -1479,6 +1476,9 @@
     "At" : {
 
     },
+    "At a time" : {
+
+    },
     "At the store, tap Shop: aisles in walking order, big rows, and the screen stays awake." : {
 
     },
@@ -1702,6 +1702,9 @@
     },
     "Close the year in dinners card" : {
       "comment" : "Yearly recap card on This Week: dismiss it for this year"
+    },
+    "Closes at" : {
+
     },
     "Comments" : {
 
@@ -5044,6 +5047,9 @@
     "That change isn't allowed. A parent, or the household's owner, can make it." : {
 
     },
+    "That closing time doesn't work. Pick one at least 10 minutes from now and no later than dinner." : {
+
+    },
     "That code didn't work. Check it and try again." : {
 
     },
@@ -5713,7 +5719,7 @@
     "Voting as" : {
 
     },
-    "Voting closes in" : {
+    "Voting closes" : {
 
     },
     "Voting until %@. %lld of %lld voted." : {
@@ -5964,8 +5970,8 @@
     "Who's pitching in" : {
 
     },
-    "Whoever's home tonight can vote. No vote counts as abstaining. A planner makes the winner tonight's dinner." : {
-
+    "Whoever's home tonight can vote, until the time you pick: 10 minutes from now at the soonest, %@ at the latest. No vote counts as abstaining. A planner makes the winner tonight's dinner." : {
+      "comment" : "Vote on dinner footer; the time is the latest a vote can close"
     },
     "Will add" : {
 

@@ -33,8 +33,8 @@ final class PollStore {
     }
 
     /// Returns whether it started. Refused because someone else's just started, that one's on screen after the reload.
-    func start(nightID: UUID, minutes: Int, choices: [PollChoice]) async -> Bool {
-        await write(nightID: nightID) { [client] in try await client.start(nightID, minutes, choices) }
+    func start(nightID: UUID, closing: PollClosing.Choice, choices: [PollChoice]) async -> Bool {
+        await write(nightID: nightID) { [client] in try await client.start(nightID, closing, choices) }
     }
 
     func vote(_ poll: TonightPoll, memberID: UUID, option: Int) async {
@@ -77,6 +77,7 @@ final class PollStore {
         case "FD018": String(localized: "Someone just started a poll for tonight.")
         case "FD019": String(localized: "They're marked out tonight, and the vote is for whoever's home.")
         case "FD020": String(localized: "This poll has closed.")
+        case "FD021": String(localized: "That closing time doesn't work. Pick one at least 10 minutes from now and no later than dinner.")
         case "22023": String(localized: "Something on this poll has changed. Close this and try again.")
         default: String(localized: "Couldn't save that. Check your connection and try again.")
         }

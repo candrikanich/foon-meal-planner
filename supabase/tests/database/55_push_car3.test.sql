@@ -1,7 +1,7 @@
 -- Server push, car 3 (#40 part 2): an urgent list item reaches the other adults on every preset, coalesced; a tonight poll
 -- reaches whoever can vote, on Engaged; "Your idea made Friday" reaches whoever asked, on Engaged, once a request.
 begin;
-select plan(43);
+select plan(44);
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true),
@@ -228,10 +228,12 @@ insert into public.night_attendance (household_id, plan_night_id, member_id, exp
   ('00000000-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000000a2', false);
 
 select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
-select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', 180,
-  '[{"quick_pick": "takeout"}, {"quick_pick": "leftovers"}]');
+select set_config('test.closes', (now() + interval '3 hours')::text, true);
+select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', null,
+  '[{"quick_pick": "takeout"}, {"quick_pick": "leftovers"}]', current_setting('test.closes')::timestamptz);
 select pg_temp.as_postgres();
--- Three hours, so a kid held by school hours (to 3pm) still hears before it closes, whatever day the tests run.
+-- A chosen time (#411) three hours out, so a kid held by school hours (to 3pm) still hears before it closes, whatever day the tests run.
+select is((select closes_at from public.polls), current_setting('test.closes')::timestamptz, 'it closes when the starter chose');
 select results_eq($$ select * from pg_temp.queued('tonight_poll') $$, $$ values ('Gil', 'Alice'), ('Kim', 'Alice') $$,
   'a poll goes to whoever can vote: not whoever started it, someone out tonight, or someone who eats separately');
 select results_eq($$ select distinct o.args, o.night_id, o.expires_at = p.closes_at from public.push_outbox o

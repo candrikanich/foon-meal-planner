@@ -81,16 +81,27 @@ enum PollChoice: Hashable, Sendable, Encodable, Identifiable {
 struct PollClient: Sendable {
     /// The night's latest poll, open or closed.
     var latest: @Sendable (_ nightID: UUID) async throws -> TonightPoll?
-    var start: @Sendable (_ nightID: UUID, _ minutes: Int, _ choices: [PollChoice]) async throws -> Void
+    var start: @Sendable (_ nightID: UUID, _ closing: PollClosing.Choice, _ choices: [PollChoice]) async throws -> Void
     var vote: @Sendable (_ pollID: UUID, _ memberID: UUID, _ option: Int) async throws -> Void
     var close: @Sendable (_ pollID: UUID) async throws -> Void
 }
 
 extension PollClient {
-    private struct StartParams: Encodable {
+    /// A preset sends its minutes, a chosen time sends the moment; the server takes one or the other.
+    struct StartParams: Encodable {
         let target_night: UUID
-        let minutes: Int
+        let minutes: Int?
+        let close_at: String?
         let choices: [PollChoice]
+
+        init(night: UUID, closing: PollClosing.Choice, choices: [PollChoice]) {
+            target_night = night
+            self.choices = choices
+            switch closing {
+            case .minutes(let count): (minutes, close_at) = (count, nil)
+            case .at(let time): (minutes, close_at) = (nil, time.formatted(.iso8601))
+            }
+        }
     }
 
     private struct VoteParams: Encodable {
@@ -111,9 +122,9 @@ extension PollClient {
                     .value
                 return polls.first
             },
-            start: { nightID, minutes, choices in
+            start: { nightID, closing, choices in
                 try await client.rpc("start_tonight_poll",
-                                     params: StartParams(target_night: nightID, minutes: minutes, choices: choices)).execute()
+                                     params: StartParams(night: nightID, closing: closing, choices: choices)).execute()
             },
             vote: { pollID, memberID, option in
                 try await client.rpc("vote_in_poll",
@@ -130,8 +141,6 @@ extension PollClient {
 
 /// Who votes, how it came out, and what's offered, kept pure.
 enum PollRules {
-    static let durations = [15, 30, 60]
-    static let defaultDuration = 30
     static let optionLimit = 6
     static let optionMinimum = 2
 

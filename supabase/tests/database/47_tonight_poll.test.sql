@@ -14,6 +14,12 @@ insert into auth.users (id, email, aud, role) values
 insert into public.households (id, name, owner) values
   ('00000000-0000-0000-0000-0000000000a0', 'Andersons', 'a0000000-0000-0000-0000-00000000000a'),
   ('00000000-0000-0000-0000-0000000000b0', 'Carters', 'c0000000-0000-0000-0000-00000000000c');
+-- A clock where it's about noon now, whenever the tests run, so dinner is hours off and a 30-minute poll is inside the bounds.
+update public.households
+set settings = settings || jsonb_build_object('time_zone',
+  (select case when k >= 0 then 'Etc/GMT+' || k else 'Etc/GMT-' || -k end
+   from (select extract(hour from now() at time zone 'UTC')::int - 12 as k) offset_hours));
+
 insert into public.members (id, household_id, first_name, role, guardian, age_group, user_id, eats_separately) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a0', 'Alice', 'planner', true, 'adult',
    'a0000000-0000-0000-0000-00000000000a', false),
@@ -62,9 +68,9 @@ select throws_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-00
 select throws_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', 30,
   '[{"quick_pick":"takeout"},{"meal_id":"00000000-0000-0000-0000-0000000005b1"}]') $$, '22023', null, 'nor another household''s');
 select throws_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', 1,
-  '[{"quick_pick":"takeout"},{"quick_pick":"leftovers"}]') $$, '22023', null, 'too short to vote in');
+  '[{"quick_pick":"takeout"},{"quick_pick":"leftovers"}]') $$, 'FD021', null, 'too short to vote in');
 select throws_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', 1000,
-  '[{"quick_pick":"takeout"},{"quick_pick":"leftovers"}]') $$, '22023', null, 'or too long');
+  '[{"quick_pick":"takeout"},{"quick_pick":"leftovers"}]') $$, 'FD021', null, 'or too long');
 
 select lives_ok($$ select public.start_tonight_poll('00000000-0000-0000-0000-0000000004a1', 30,
   '[{"quick_pick":"takeout"},{"freezer_item_id":"00000000-0000-0000-0000-0000000006a1"}]') $$, 'anyone can start one, not only a planner');

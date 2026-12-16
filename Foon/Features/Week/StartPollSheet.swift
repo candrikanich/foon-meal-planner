@@ -16,12 +16,36 @@ struct StartPollSheet: View {
     var started: () -> Void = {}
 
     @State private var chosen: Set<PollChoice> = []
-    @State private var minutes = PollRules.defaultDuration
+    /// A preset's minutes, or nil for a time of the starter's choosing.
+    @State private var preset: Int? = PollClosing.defaultMinutes
+    @State private var closeTime = Date()
+    /// When the sheet opened. The bounds hang on it, so the choices don't shift under a finger.
+    @State private var openedAt = Date()
     @State private var suggestions: [BuildMyWeek.Suggestion] = []
     @State private var hasStartingChoices = false
 
     private var night: WeekNight? { week.week?.nights.first { $0.id == nightID } }
     private var settings: HouseholdSettings { household.household?.planningSettings ?? HouseholdSettings() }
+
+    /// Dinner on the household's clock; where it can't be read, three hours out, and the server holds the real line.
+    private var dinner: Date {
+        let time = night?.dinnerTime ?? settings.dinnerTime
+        let fallback = openedAt.addingTimeInterval(3 * 3600)
+        guard let night else { return fallback }
+        return DinnerPrompts.moment(time, on: night.date, calendar: settings.dayCalendar) ?? fallback
+    }
+
+    private var presets: [Int] { PollClosing.presets(now: openedAt, dinner: dinner) }
+
+    private var closeRange: ClosedRange<Date> {
+        PollClosing.earliest(now: openedAt)...PollClosing.latest(now: openedAt, dinner: dinner)
+    }
+
+    private var closingFooter: String {
+        let latest = closeRange.upperBound.formatted(date: .omitted, time: .shortened)
+        return String(localized: "Whoever's home tonight can vote, until the time you pick: 10 minutes from now at the soonest, \(latest) at the latest. No vote counts as abstaining. A planner makes the winner tonight's dinner.",
+                      comment: "Vote on dinner footer; the time is the latest a vote can close")
+    }
 
     private var freezerOffers: [FreezerStash.Offer] {
         guard let night, let freezer else { return [] }
@@ -62,15 +86,20 @@ struct StartPollSheet: View {
                         Text(message).font(.foonBody).foregroundStyle(.red)
                     }
                     Section {
-                        Picker("Voting closes in", selection: $minutes) {
-                            ForEach(PollRules.durations, id: \.self) { minutes in
-                                Text("\(minutes) minutes", comment: "How long a tonight poll runs").tag(minutes)
+                        Picker("Voting closes", selection: $preset) {
+                            ForEach(presets, id: \.self) { minutes in
+                                Text(Self.presetLabel(minutes)).tag(Int?.some(minutes))
                             }
+                            Text("At a time").tag(Int?.none)
+                        }
+                        if preset == nil {
+                            DatePicker("Closes at", selection: $closeTime, in: closeRange, displayedComponents: .hourAndMinute)
+                                .environment(\.timeZone, settings.dayCalendar.timeZone)
                         }
                     } header: {
                         Text("Let everyone help choose.")
                     } footer: {
-                        Text("Whoever's home tonight can vote. No vote counts as abstaining. A planner makes the winner tonight's dinner.")
+                        Text(closingFooter)
                     }
                     Section {
                         Text(PollRules.chosenText(chosen.count))
@@ -118,6 +147,8 @@ struct StartPollSheet: View {
                 }
             }
             .task {
+                openedAt = Date()
+                setClosing(PollClosing.defaultChoice(now: openedAt, dinner: dinner))
                 polls?.clearError()
                 if !library.hasLoaded { await library.load(members: household.members) }
                 await freezer?.load()
@@ -155,6 +186,18 @@ struct StartPollSheet: View {
         SwapRow.allergyCheck(meal, on: night, library: library.meals, allergies: library.allergies, lookup: library.lookup)
     }
 
+    private func setClosing(_ choice: PollClosing.Choice) {
+        switch choice {
+        case .minutes(let count): preset = count
+        case .at(let time): (preset, closeTime) = (nil, time)
+        }
+    }
+
+    /// "30 minutes", "1 hour", "2 hours": what the picker offers.
+    private static func presetLabel(_ minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+    }
+
     private func suggest() {
         guard let loaded = week.week else { return }
         let context = PlanningContext(meals: library.meals, history: library.history, settings: settings,
@@ -169,7 +212,9 @@ struct StartPollSheet: View {
         // Rows' order, so the poll reads as the sheet did.
         let ordered = freezerOffers.map { PollChoice.freezer($0.item.id) } + backups.map { PollChoice.meal($0.id) }
             + ideas.map { PollChoice.meal($0.id) } + QuickPick.allCases.map { PollChoice.quickPick($0) }
-        if await polls.start(nightID: nightID, minutes: minutes, choices: ordered.filter(chosen.contains)) {
+        let picked = preset.map(PollClosing.Choice.minutes) ?? .at(closeTime)
+        let closing = PollClosing.settled(picked, now: Date(), dinner: dinner)
+        if await polls.start(nightID: nightID, closing: closing, choices: ordered.filter(chosen.contains)) {
             started()
             dismiss()
         }
