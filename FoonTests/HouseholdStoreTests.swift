@@ -439,7 +439,8 @@ extension HouseholdClient {
             throw URLError(.unknown)
         },
         applyAttendanceTemplate: @escaping @Sendable (UUID) async throws -> Void = { _ in },
-        deleteAttendanceTemplate: @escaping @Sendable (UUID) async throws -> Void = { _ in }
+        deleteAttendanceTemplate: @escaping @Sendable (UUID) async throws -> Void = { _ in },
+        renameHousehold: @escaping @Sendable (UUID, String, String?) async throws -> Void = { _, _, _ in }
     ) -> HouseholdClient {
         HouseholdClient(
             myHousehold: myHousehold,
@@ -469,7 +470,8 @@ extension HouseholdClient {
             attendanceTemplates: attendanceTemplates,
             saveAttendanceTemplate: saveAttendanceTemplate,
             applyAttendanceTemplate: applyAttendanceTemplate,
-            deleteAttendanceTemplate: deleteAttendanceTemplate
+            deleteAttendanceTemplate: deleteAttendanceTemplate,
+            renameHousehold: renameHousehold
         )
     }
 }

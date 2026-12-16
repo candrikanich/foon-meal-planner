@@ -128,6 +128,8 @@ struct HouseholdClient: Sendable {
     /// Turns one of the caller's emails on (logging the agreement to `wording`) or off (`set_email_preference`).
     var setEmailPreference: @Sendable (_ email: EmailOptIn, _ isOn: Bool, _ wording: String?, _ client: String)
         async throws -> EmailPreferences = { _, _, _, _ in EmailPreferences() }
+    /// Sets the household's name and emoji (planners; the server checks the role and the 1 to 50 character name, #412).
+    var renameHousehold: @Sendable (_ householdID: UUID, _ name: String, _ emoji: String?) async throws -> Void = { _, _, _ in }
 }
 
 /// Why Delete household didn't go through.
@@ -471,6 +473,11 @@ extension HouseholdClient {
                 try await client.rpc("set_email_preference", params: EmailPreferenceParams(
                     emailKind: email.rawValue, enabled: isOn, wording: wording, client: version
                 )).execute().value
+            },
+            renameHousehold: { householdID, name, emoji in
+                try await client.rpc("rename_household", params: RenameParams(
+                    targetHousehold: householdID, newName: name, newEmoji: emoji
+                )).execute()
             }
         )
     }
@@ -575,6 +582,18 @@ private struct SetAllergiesParams: Encodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case targetMember = "target_member"
         case allergens, custom
+    }
+}
+
+private struct RenameParams: Encodable, Sendable {
+    let targetHousehold: UUID
+    let newName: String
+    let newEmoji: String?
+
+    enum CodingKeys: String, CodingKey {
+        case targetHousehold = "target_household"
+        case newName = "new_name"
+        case newEmoji = "new_emoji"
     }
 }
 
