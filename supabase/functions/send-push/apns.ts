@@ -119,6 +119,8 @@ const words: Record<string, (args: Record<string, unknown>, nightDate: string | 
   // Never the item: whoever's out can check the list.
   urgent_item: (args) => ({ title: `${who(args)} added something for tonight.`, body: "Tap to see the list." }),
   tonight_poll: (args) => ({ title: `${who(args)} started a vote on dinner.`, body: "Tap to vote." }),
+  // Someone couldn't find something at the store: never the item or the note, which are on the list.
+  couldnt_find: (args) => ({ title: `${who(args)} couldn't find something.`, body: "Tap to see the list." }),
   // Someone's at the store now: the words don't say the time, since the push is given up when the run ends.
   heading_to_store: (args) => ({ title: `${who(args)}'s at the store.`, body: "Add anything in the next 10 minutes." }),
   // A planner's digest of new ideas: how many, and who when it's one person. Never a dish.

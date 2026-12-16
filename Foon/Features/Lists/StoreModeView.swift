@@ -111,8 +111,8 @@ struct StoreModeView: View {
                 }
             }
             .sheet(item: $noting) { entry in
-                FamilyNoteSheet(itemName: entry.name, existingNote: entry.lineNote) { note in
-                    Task { await sync?.addToList(itemID: entry.itemID, list: .quick, note: note) }
+                FamilyNoteSheet(itemName: entry.name, existingNote: entry.lineNote) { typed in
+                    Task { await sync?.letFamilyKnow(itemID: entry.itemID, typed: typed, existingNote: entry.lineNote) }
                 }
             }
             .alert(summaryTitle, isPresented: Binding(get: { finished != nil }, set: { if !$0 { finished = nil } })) {

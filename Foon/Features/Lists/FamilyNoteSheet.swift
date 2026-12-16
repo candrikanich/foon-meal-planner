@@ -1,18 +1,19 @@
 import SwiftUI
 
-/// "Let the family know" (#405): a short note on the quick-list line for something the shopper couldn't find. It saves
-/// to the line like any note, so it queues with the trip when there's no signal.
+/// "Let the family know" (#405): tells the planners at home, and adds a short note to the quick-list line for something the
+/// shopper couldn't find. The note is optional, and when the line has no room for it the family is still told. It queues
+/// with the trip when there's no signal.
 struct FamilyNoteSheet: View {
     let itemName: String
-    /// What the line already says, so a note that would push it past the limit (and cut an allergy note) isn't saved.
+    /// What the line already says, so a note that would push it past the limit (and cut an allergy note) isn't added.
     let existingNote: String?
+    /// What was typed; the sender decides whether it can be added.
     let onSend: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var typed = ""
     @FocusState private var focused: Bool
 
-    private var note: String? { ListNotes.familyNote(typed) }
-    private var isFull: Bool { note.map { !ListNotes.fits($0, after: existingNote) } ?? false }
+    private var isFull: Bool { ListNotes.noteToAdd(typed, after: existingNote) == nil && ListNotes.familyNote(typed) != nil }
 
     var body: some View {
         NavigationStack {
@@ -28,9 +29,10 @@ struct FamilyNoteSheet: View {
                     Text("A note for the family about \(itemName)")
                 } footer: {
                     if isFull {
-                        Text("This item's note is full.").foregroundStyle(Palette.caution)
+                        Text("This item's note is full, so your note won't be added. The family is still told.")
+                            .foregroundStyle(Palette.caution)
                     } else {
-                        Text("\(typed.count) of \(ListNotes.familyNoteLimit). It shows on the quick list, where everyone can see it.")
+                        Text("\(typed.count) of \(ListNotes.familyNoteLimit). A note is optional. It shows on the quick list, where everyone can see it.")
                     }
                 }
             }
@@ -41,11 +43,10 @@ struct FamilyNoteSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save note") {
-                        if let note { onSend(note) }
+                    Button("Let them know") {
+                        onSend(typed)
                         dismiss()
                     }
-                    .disabled(note == nil || isFull)
                 }
             }
             .onAppear { focused = true }

@@ -133,6 +133,7 @@ Deno.test("the known kinds are exactly the ones with words", () => {
   assertEquals([...knownKinds].sort(), [
     "agreement_hold",
     "claim",
+    "couldnt_find",
     "heading_to_store",
     "new_requests",
     "not_home",
@@ -198,6 +199,12 @@ Deno.test("heading to the store names who's going, and opens the list", () => {
   const alert = alertFor("heading_to_store", { name: "Ben", item: "Milk" })!;
   assertEquals(alert, { title: "Ben's at the store.", body: "Add anything in the next 10 minutes." });
   assertEquals(alertFor("heading_to_store", {})?.title, "Someone's at the store.");
+});
+
+Deno.test("couldn't find it names the shopper, never the item or the note", () => {
+  const alert = alertFor("couldnt_find", { name: "Ben", item: "Milk", note: "They were out" })!;
+  assertEquals(alert, { title: "Ben couldn't find something.", body: "Tap to see the list." });
+  assertEquals(alertFor("couldnt_find", {})?.title, "Someone couldn't find something.");
 });
 
 Deno.test("only the name is read from args", () => {

@@ -226,6 +226,22 @@ Deno.test("a store run opens the list", async () => {
   }]);
 });
 
+Deno.test("a couldn't-find push opens the list", async () => {
+  const payloads: ApnsPayload[] = [];
+  const found: OutboxRow = { ...row([sandbox], "couldnt_find"), week_start: null, args: { name: "Ben" } };
+  const { deps } = fakeDeps([found], {}, {
+    deliver: (_device, payload) => {
+      payloads.push(payload);
+      return Promise.resolve("delivered");
+    },
+  });
+  await handleSendPush(request(), deps);
+  assertEquals(payloads, [{
+    aps: { alert: { title: "Ben couldn't find something.", body: "Tap to see the list." }, sound: "default" },
+    route: "list",
+  }]);
+});
+
 Deno.test("a push with no name says Someone", async () => {
   const payloads: ApnsPayload[] = [];
   const nameless: OutboxRow = { ...row([sandbox], "not_home"), week_start: null, night_id: "night-1",

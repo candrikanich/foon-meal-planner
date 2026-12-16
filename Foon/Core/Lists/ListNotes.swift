@@ -28,6 +28,12 @@ enum ListNotes {
         return oneLine.isEmpty ? nil : String(oneLine.prefix(familyNoteLimit))
     }
 
+    /// The note to put on the line, or nil: nothing typed, or no room without cutting the oldest text, which is where an
+    /// allergy note sits. The family is told either way (#405).
+    static func noteToAdd(_ typed: String, after existing: String?) -> String? {
+        familyNote(typed).flatMap { fits($0, after: existing) ? $0 : nil }
+    }
+
     /// Whether `note` can join what the line already says without `merged` cutting anything. It cuts the oldest text, which is
     /// where an allergy note sits, so a family note that wouldn't fit is not added (#405).
     static func fits(_ note: String, after existing: String?) -> Bool {

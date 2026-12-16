@@ -135,6 +135,15 @@ final class SyncService {
         return lineAliases[lineID] ?? lineID
     }
 
+    /// "Let the family know" (#405): the note when there is one and it fits, then the tell, so the planners are sent to a list
+    /// that already says why. The tell goes either way, and never costs an allergy note its place.
+    func letFamilyKnow(itemID: UUID, typed: String, existingNote: String?) async {
+        if let note = ListNotes.noteToAdd(typed, after: existingNote) {
+            await addToList(itemID: itemID, list: .quick, note: note)
+        }
+        await perform(.tellFamilyCouldntFind(householdID: householdID, tappedAt: .now))
+    }
+
     /// Marking a staple. Out means it has to be bought, so it goes on the quick list unless it's on a list already. Back in
     /// before anyone bought it, a staple line still open on the quick list comes off; lines added any other way stay.
     /// Turning keep on hand back on also says in, and that takes nothing off.
@@ -343,7 +352,7 @@ final class SyncService {
         case .removeStapleLine(let listItemID):
             if let line = listLine(lineAliases[listItemID] ?? listItemID), Self.isOpenStapleLine(line) { context.delete(line) }
 
-        case .teachReceiptAlias, .finishTrip:
+        case .teachReceiptAlias, .finishTrip, .tellFamilyCouldntFind:
             break
 
         case .addToList(let household, let itemID, let list, let urgency, let source, let note, let lineID, let quantity, let planID, let replacing):
