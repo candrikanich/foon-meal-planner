@@ -30,6 +30,10 @@ enum OfflineChange: Codable, Equatable, Sendable {
     /// metrics. No items, names or store. `tripID` is made once per finish, so a resend after a lost answer records nothing more.
     /// Changes nothing this phone shows.
     case finishTrip(householdID: UUID, tripID: UUID, finishedAt: Date)
+    /// "Let the family know" was saved after Couldn't find it (#405): the server tells the planners at home that this person
+    /// couldn't find something, with no item and no note, and at most once per half hour per shopper. `tappedAt` is when it
+    /// was tapped, so a tap that reaches the server hours later (offline) sends nothing. Changes nothing this phone shows.
+    case tellFamilyCouldntFind(householdID: UUID, tappedAt: Date)
 
     /// The line a server answer can re-point: a new line merged into an existing one, or a check-off that followed a move.
     var repointableLine: UUID? {

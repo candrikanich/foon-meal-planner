@@ -115,6 +115,11 @@ extension SyncClient {
                         targetHousehold: householdID, aliasText: rawText, targetItem: itemID
                     )).execute()
                     return nil
+                case .tellFamilyCouldntFind(let householdID, let tappedAt):
+                    try await client.rpc("tell_family_couldnt_find", params: TellFamilyCouldntFindParams(
+                        targetHousehold: householdID, tappedAt: tappedAt
+                    )).execute()
+                    return nil
                 case .finishTrip(let householdID, let tripID, let finishedAt):
                     try await client.rpc("record_shopping_trip", params: RecordShoppingTripParams(
                         tripID: tripID, targetHousehold: householdID, tripFinishedAt: finishedAt
@@ -167,6 +172,16 @@ extension SyncClient {
 }
 
 private struct LineID: Decodable { let id: UUID }
+
+struct TellFamilyCouldntFindParams: Encodable, Sendable {
+    let targetHousehold: UUID
+    let tappedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case targetHousehold = "target_household"
+        case tappedAt = "tapped_at"
+    }
+}
 
 struct RecordShoppingTripParams: Encodable, Sendable {
     let tripID: UUID
