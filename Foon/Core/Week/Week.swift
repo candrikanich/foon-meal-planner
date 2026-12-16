@@ -354,7 +354,11 @@ private struct IDOnly: Decodable, Sendable {
 /// One `plan_nights` row with its meal's name and attendance, as `plans` and the after-dinner card select it.
 struct PlanNightRow: Decodable, Sendable {
     struct Meal: Decodable, Sendable { let name: String }
-    struct Attendance: Decodable, Sendable {
+    struct Attendance: Decodable, Equatable, Sendable {
+        init(memberID: UUID, expected: Bool, checkedInAt: Date? = nil) {
+            (self.memberID, self.expected, self.checkedInAt) = (memberID, expected, checkedInAt)
+        }
+
         let memberID: UUID
         let expected: Bool
         let checkedInAt: Date?

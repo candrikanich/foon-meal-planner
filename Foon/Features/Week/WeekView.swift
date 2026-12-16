@@ -45,6 +45,7 @@ struct WeekView: View {
                     UnderlineTabs(options: [.init(value: false, title: String(localized: "This week")),
                                             .init(value: true, title: String(localized: "Next week"))],
                                   selection: $week.showingNextWeek)
+                    if week.isShowingLastRead { OfflineWeekLine(asOf: week.offlineAsOf) }
                     if reminders?.shouldAsk == true { ReminderAskCard() }
                     if reminders?.shouldOfferRatingsBack == true { RatingsBackCard() }
                     if !week.showingNextWeek {
@@ -206,6 +207,7 @@ struct WeekView: View {
     private func load() async {
         guard household.household != nil else { return }
         await reminders?.sendWaitingAnswers()
+        week.readOffline(from: sync)
         // The library (allergy flags, sides, serving notes, and Build) loads alongside the week, not before it, for
         // everyone: members see the same flags and notes on the cards as planners.
         let loadsLibrary = library.needsFullLoad(holding: heldMeals)
@@ -355,7 +357,7 @@ struct WeekView: View {
                                        notes: { meal, home in
                                            ServingNotes.lines(library.servingNotes, mealID: meal, home: home,
                                                               members: household.visibleMembers)
-                                       }, isAway: isAway, lookup: library.lookup)
+                                       }, isAway: isAway, lookup: week.lookup(library.lookup))
         let log = dinner.log(for: night.id)
         model.cook = isAway ? nil : NightClaims.cookLine(night: night, claims: dinner.claims, log: log,
                                                          members: household.visibleMembers, me: household.me?.id,
@@ -678,6 +680,59 @@ struct WeekView: View {
         .environment(library)
         .modelContainer(try! SyncService.inMemoryContainer())
         .dynamicTypeSize(.accessibility2)
+        .task {
+            await household.load()
+            await library.load(members: Member.sampleFamily)
+        }
+}
+
+#Preview("Offline, from the last pull") {
+    let household = HouseholdStore.preview()
+    let library = LibraryStore(householdID: Household.sample.id, client: .preview())
+    WeekView()
+        .environment(SubscriptionStore(householdID: Household.sample.id, client: .preview(), storeKit: .preview))
+        .environment(household)
+        .environment(WeekStore.previewOffline())
+        .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
+        .environment(IdeasStore(householdID: Household.sample.id, client: .preview()))
+        .environment(library)
+        .modelContainer(try! SyncService.inMemoryContainer())
+        .task {
+            await household.load()
+            await library.load(members: Member.sampleFamily)
+        }
+}
+
+#Preview("Offline, from the last pull, dark") {
+    let household = HouseholdStore.preview()
+    let library = LibraryStore(householdID: Household.sample.id, client: .preview())
+    WeekView()
+        .environment(SubscriptionStore(householdID: Household.sample.id, client: .preview(), storeKit: .preview))
+        .environment(household)
+        .environment(WeekStore.previewOffline())
+        .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
+        .environment(IdeasStore(householdID: Household.sample.id, client: .preview()))
+        .environment(library)
+        .modelContainer(try! SyncService.inMemoryContainer())
+        .preferredColorScheme(.dark)
+        .task {
+            await household.load()
+            await library.load(members: Member.sampleFamily)
+        }
+}
+
+#Preview("Offline, from the last pull, accessibility size") {
+    let household = HouseholdStore.preview()
+    let library = LibraryStore(householdID: Household.sample.id, client: .preview())
+    WeekView()
+        .environment(SubscriptionStore(householdID: Household.sample.id, client: .preview(), storeKit: .preview))
+        .environment(household)
+        .environment(WeekStore.previewOffline())
+        .environment(DinnerStore(householdID: Household.sample.id, client: .preview))
+        .environment(IdeasStore(householdID: Household.sample.id, client: .preview()))
+        .environment(library)
+        .modelContainer(try! SyncService.inMemoryContainer())
+        .dynamicTypeSize(.accessibility5)
         .task {
             await household.load()
             await library.load(members: Member.sampleFamily)

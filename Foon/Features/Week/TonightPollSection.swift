@@ -241,7 +241,7 @@ struct TonightPollSection: View {
     private func allergyCheck(_ option: TonightPoll.Option, night: WeekNight) -> AllergyCheck {
         guard let mealID = option.mealID else { return AllergyCheck() }
         return NightBadges.allergyCheck(dish: library.meal(mealID), library: library.meals, allergies: library.allergies,
-                                        home: night.allergyHome(library.allergies), lookup: library.lookup)
+                                        home: night.allergyHome(library.allergies), lookup: week.lookup(library.lookup))
     }
 
     private func dismiss(_ poll: TonightPoll) {

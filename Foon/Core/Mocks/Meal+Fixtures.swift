@@ -156,20 +156,7 @@ extension FreezerClient {
 extension WeekClient {
     /// A week for the sample family, started or not. Owen (away at camp) is out until his return date.
     static func preview(started: Bool = false) -> WeekClient {
-        let make: @Sendable (CalendarDay) -> Week = { start in
-            Week(planID: UUID(), start: start, approvedAt: nil, nights: (0..<7).map { offset in
-                let date = start.adding(days: offset)
-                return WeekNight(
-                    id: UUID(), date: date, effort: offset == 5 ? .event : .normal, dinnerTime: "18:00",
-                    mealID: offset == 2 ? LibraryMeal.sampleLibrary[0].id : nil,
-                    mealName: offset == 2 ? LibraryMeal.sampleLibrary[0].name : nil,
-                    quickPick: offset == 5 ? .eatOut : nil, locked: offset == 5,
-                    attendance: Dictionary(uniqueKeysWithValues: Member.sampleFamily.map { member in
-                        (member.id, member.status != .away && !(member.firstName == "Grace" && offset < 3))
-                    })
-                )
-            })
-        }
+        let make: @Sendable (CalendarDay) -> Week = { Week.preview(start: $0) }
         return WeekClient(
             week: { _, start in started ? make(start) : nil },
             create: { _, start in make(start) },
@@ -182,6 +169,45 @@ extension WeekClient {
             setTradition: { _, _, _ in },
             planChanges: { _ in PlanChange.samples }
         )
+    }
+}
+
+extension Week {
+    /// A started week for the sample family. Owen (away at camp) is out until his return date.
+    static func preview(start: CalendarDay) -> Week {
+        Week(planID: UUID(), start: start, approvedAt: nil, nights: (0..<7).map { offset in
+            let date = start.adding(days: offset)
+            return WeekNight(
+                id: UUID(), date: date, effort: offset == 5 ? .event : .normal, dinnerTime: "18:00",
+                mealID: offset == 2 ? LibraryMeal.sampleLibrary[0].id : nil,
+                mealName: offset == 2 ? LibraryMeal.sampleLibrary[0].name : nil,
+                quickPick: offset == 5 ? .eatOut : nil, locked: offset == 5,
+                attendance: Dictionary(uniqueKeysWithValues: Member.sampleFamily.map { member in
+                    (member.id, member.status != .away && !(member.firstName == "Grace" && offset < 3))
+                })
+            )
+        })
+    }
+}
+
+extension WeekStore {
+    /// A store that can't reach the server but holds the phone's copy of the week, from an hour ago, for previews.
+    static func previewOffline() -> WeekStore {
+        let store = WeekStore(householdID: Household.sample.id, client: .preview().offline)
+        let copy = OfflineWeek(week: .preview(start: WeekMath.start(of: CalendarDay(.now), weekStart: 7)),
+                               pulledAt: .now.addingTimeInterval(-3_600))
+        store.offlineCopy = { _ in copy }
+        return store
+    }
+}
+
+extension WeekClient {
+    /// The same client with no connection to the server.
+    var offline: WeekClient {
+        var client = self
+        client.week = { _, _ in throw URLError(.notConnectedToInternet) }
+        client.traditions = { _ in throw URLError(.notConnectedToInternet) }
+        return client
     }
 }
 

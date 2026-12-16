@@ -42,7 +42,7 @@ struct CheckInSection: View {
             }
             // The same flags as tonight's card, up front: whoever answers sees them without a tap.
             AllergyChips(check: NightBadges.allergyCheck(for: night, nights: nights, library: library.meals,
-                                                         allergies: library.allergies, lookup: library.lookup))
+                                                         allergies: library.allergies, lookup: week.lookup(library.lookup)))
             HStack {
                 Button { answer(night, me: me, home: true) } label: {
                     Text("Home", comment: "Check-in answer").frame(maxWidth: .infinity)
