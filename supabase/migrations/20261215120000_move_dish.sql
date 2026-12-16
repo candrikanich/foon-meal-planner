@@ -18,7 +18,8 @@
 
 alter table public.plan_changes drop constraint plan_changes_kind_check;
 alter table public.plan_changes add constraint plan_changes_kind_check
-  check (kind in ('pick', 'doubled', 'undo_double', 'freezer', 'away', 'follow', 'undo', 'move', 'undo_move'));
+  check (kind in ('pick', 'doubled', 'undo_double', 'freezer', 'away', 'follow', 'undo', 'move', 'undo_move',
+                 'note', 'note_undo'));
 
 -- As before, and a move that only ended or re-pointed a link on a night (not its pick) isn't an entry of its own.
 create or replace function public.plan_nights_log_change()
@@ -239,7 +240,9 @@ begin
 
   for entry in select * from public.plan_changes c where c.id in (change.id, other.id) loop
     select * into night from public.plan_nights where id = entry.night_id;
-    if exists (select 1 from public.plan_changes c where c.night_id = night.id and c.id > entry.id)
+    -- A note on the night isn't the night moving (#406), and a move leaves the note where it is: it's about the night.
+    if exists (select 1 from public.plan_changes c
+               where c.night_id = night.id and c.id > entry.id and c.kind not in ('note', 'note_undo'))
        or (night.meal_id, night.quick_pick, night.locked)
           is distinct from (entry.after_meal_id, entry.after_quick_pick, entry.after_locked) then
       raise exception 'that night has moved since this change' using errcode = 'FD012';
@@ -260,7 +263,8 @@ $$;
 revoke execute on function public.undo_move_dish(bigint) from public, anon;
 grant execute on function public.undo_move_dish(bigint) to authenticated;
 
--- As before, and a move goes back through undo_move_dish.
+-- As #406 left it (a note entry isn't the night moving, and isn't a pick to put back), and a move goes back through
+-- undo_move_dish.
 create or replace function public.undo_plan_change(target_change bigint)
 returns void
 language plpgsql security invoker set search_path = ''
@@ -283,7 +287,8 @@ begin
 
   select * into night from public.plan_nights where id = change.night_id for update;
 
-  if exists (select 1 from public.plan_changes c where c.night_id = night.id and c.id > change.id)
+  if exists (select 1 from public.plan_changes c
+             where c.night_id = night.id and c.id > change.id and c.kind not in ('note', 'note_undo'))
      or (night.meal_id, night.quick_pick, night.locked)
         is distinct from (change.after_meal_id, change.after_quick_pick, change.after_locked) then
     raise exception 'that night has moved since this change' using errcode = 'FD012';

@@ -74,6 +74,8 @@ struct DayCardModel: Identifiable, Equatable, Sendable {
     var jobs: [JobLine] = []
     /// The library dish cooked this night, so whoever's cooking can open its recipe (#267).
     var recipeMealID: UUID? = nil
+    /// The family's note on this night ("Dinner at Grandma's"), shown under the dish (#406).
+    var note: String? = nil
 
     var id: CalendarDay { date }
 }
@@ -236,6 +238,7 @@ enum DayCardText {
         parts.append(contentsOf: card.servingNotes)
         if let cook = card.cook { parts.append(cookLabel(cook)) }
         parts.append(contentsOf: card.jobs.map(jobLabel))
+        if let note = card.note { parts.append(NightNote.spoken(note)) }
         if card.isLocked { parts.append(String(localized: "Locked")) }
         return parts.joined(separator: ". ") + "."
     }

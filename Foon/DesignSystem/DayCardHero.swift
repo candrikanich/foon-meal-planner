@@ -7,6 +7,7 @@ extension DayCard {
             heroHeader
             if let busy { busyRow(busy) }
             heroMeal
+            noteLine(font: .foonBody)
             if !model.attendance.isEmpty { whoIsEating }
             heroCook
             if !groups.warnings.isEmpty {

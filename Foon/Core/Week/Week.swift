@@ -31,6 +31,8 @@ struct WeekNight: Identifiable, Equatable, Sendable {
     var leftoversFrom: UUID? = nil
     /// The freezer stash item this night's dish comes from: already cooked, so nothing to cook or buy but its sides.
     var stashItemID: UUID? = nil
+    /// A short note anyone in the family left on the night (#406). It stays with the night through Swap and Build.
+    var note: String? = nil
 }
 
 /// One night's pick, as `set_nights` saves it. No meal and no quick pick clears the night.
@@ -81,6 +83,10 @@ struct WeekClient: Sendable {
     var planChanges: @Sendable (_ householdID: UUID) async throws -> [PlanChange] = { _ in [] }
     /// Puts back what a night held before its last change (`undo_plan_change`), refused if that isn't safe any more.
     var undoPlanChange: @Sendable (_ changeID: Int64) async throws -> Void = { _ in }
+    /// Sets a night's note, or removes it with nil (`set_night_note`). Any member may; the server keeps the limit.
+    var setNote: @Sendable (_ nightID: UUID, _ note: String?) async throws -> Void = { _, _ in }
+    /// Puts back the words before a note change (`undo_night_note`), refused if the note has changed since.
+    var undoNote: @Sendable (_ changeID: Int64) async throws -> Void = { _ in }
 }
 
 extension WeekClient {
@@ -191,8 +197,31 @@ extension WeekClient {
             },
             undoPlanChange: { changeID in
                 try await client.rpc("undo_plan_change", params: ["target_change": changeID]).execute()
+            },
+            setNote: { nightID, note in
+                try await client.rpc("set_night_note", params: SetNoteParams(targetNight: nightID, newNote: note)).execute()
+            },
+            undoNote: { changeID in
+                try await client.rpc("undo_night_note", params: ["target_change": changeID]).execute()
             }
         )
+    }
+}
+
+private struct SetNoteParams: Encodable, Sendable {
+    let targetNight: UUID
+    let newNote: String?
+
+    enum CodingKeys: String, CodingKey {
+        case targetNight = "target_night"
+        case newNote = "new_note"
+    }
+
+    /// A removed note goes as an explicit null, which the function reads as blank.
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(targetNight, forKey: .targetNight)
+        try container.encode(newNote, forKey: .newNote)
     }
 }
 
@@ -305,7 +334,7 @@ struct PlanNightRow: Decodable, Sendable {
 
     /// The columns to select for it.
     static let columns = """
-        id, date, effort, dinner_time, meal_id, quick_pick, locked, reason, leftovers_from, stash_item_id, meals(name), \
+        id, date, effort, dinner_time, meal_id, quick_pick, locked, reason, leftovers_from, stash_item_id, note, meals(name), \
         night_attendance(member_id, expected, checked_in_at)
         """
 
@@ -319,11 +348,12 @@ struct PlanNightRow: Decodable, Sendable {
     let reason: String?
     let leftoversFrom: UUID?
     let stashItemID: UUID?
+    let note: String?
     let meals: Meal?
     let nightAttendance: [Attendance]
 
     enum CodingKeys: String, CodingKey {
-        case id, date, effort, locked, reason, meals
+        case id, date, effort, locked, reason, meals, note
         case dinnerTime = "dinner_time"
         case mealID = "meal_id"
         case quickPick = "quick_pick"
@@ -338,7 +368,7 @@ struct PlanNightRow: Decodable, Sendable {
                   attendance: Dictionary(nightAttendance.map { ($0.memberID, $0.expected) },
                                          uniquingKeysWith: { first, _ in first }),
                   checkedIn: Set(nightAttendance.filter { $0.checkedInAt != nil }.map(\.memberID)),
-                  reason: reason, leftoversFrom: leftoversFrom, stashItemID: stashItemID)
+                  reason: reason, leftoversFrom: leftoversFrom, stashItemID: stashItemID, note: note)
     }
 }
 

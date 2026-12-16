@@ -5,9 +5,13 @@ import Foundation
 struct PlanChange: Identifiable, Equatable, Sendable {
     /// Text on the server, so an entry this build doesn't know decodes with no kind, and isn't shown.
     enum Kind: String, Sendable {
-        case pick, doubled, freezer, away, follow, undo, move
+        case pick, doubled, freezer, away, follow, undo, move, note
         case undoDouble = "undo_double"
         case undoMove = "undo_move"
+        case noteUndo = "note_undo"
+
+        /// A note change isn't the night moving: the pick's Undo looks past it.
+        var isNote: Bool { self == .note || self == .noteUndo }
     }
 
     struct Held: Equatable, Sendable {
@@ -26,6 +30,9 @@ struct PlanChange: Identifiable, Equatable, Sendable {
     var linkedDate: CalendarDay?
     var before = Held()
     var after = Held()
+    /// For a note change: the words before and after, and nil for none.
+    var beforeNote: String? = nil
+    var afterNote: String? = nil
     let afterLocked: Bool
     /// A plain change with no link on the night when it was made.
     let restorable: Bool
@@ -40,7 +47,7 @@ extension PlanChange: Decodable {
     /// The columns to select, with the dish names and the night's date.
     static let columns = """
         id, night_id, actor_member_id, kind, linked_date, before_meal_id, before_quick_pick, after_meal_id, after_quick_pick, \
-        after_locked, restorable, created_at, plan_nights(date), \
+        before_note, after_note, after_locked, restorable, created_at, plan_nights(date), \
         before_meal:meals!plan_changes_before_meal_fkey(name), after_meal:meals!plan_changes_after_meal_fkey(name)
         """
 
@@ -53,6 +60,8 @@ extension PlanChange: Decodable {
         case beforeQuickPick = "before_quick_pick"
         case afterMealID = "after_meal_id"
         case afterQuickPick = "after_quick_pick"
+        case beforeNote = "before_note"
+        case afterNote = "after_note"
         case afterLocked = "after_locked"
         case createdAt = "created_at"
         case night = "plan_nights"
@@ -74,6 +83,8 @@ extension PlanChange: Decodable {
         after = Held(mealID: try row.decodeIfPresent(UUID.self, forKey: .afterMealID),
                      mealName: try row.decodeIfPresent(Meal.self, forKey: .afterMeal)?.name,
                      quickPick: try row.decodeIfPresent(QuickPick.self, forKey: .afterQuickPick))
+        beforeNote = try row.decodeIfPresent(String.self, forKey: .beforeNote)
+        afterNote = try row.decodeIfPresent(String.self, forKey: .afterNote)
         afterLocked = try row.decode(Bool.self, forKey: .afterLocked)
         restorable = try row.decode(Bool.self, forKey: .restorable)
         createdAt = try row.decode(Date.self, forKey: .createdAt)
@@ -136,7 +147,7 @@ enum PlanActivity {
         guard change.kind == .move, let other = partner(of: change, in: changes) else { return false }
         return [change, other].allSatisfy { row in
             guard let night = nights.first(where: { $0.id == row.nightID }),
-                  changes.first(where: { $0.nightID == row.nightID && $0.kind != nil })?.id == row.id else { return false }
+                  changes.first(where: { $0.nightID == row.nightID && $0.kind?.isNote == false })?.id == row.id else { return false }
             return row.after.mealID == night.mealID && row.after.quickPick == night.quickPick
                 && row.afterLocked == night.locked
                 && night.date >= today && !logged.contains(night.id)
@@ -144,6 +155,20 @@ enum PlanActivity {
                 && !night.readsAway(in: away, today: today)
                 && (row.before.mealID.map { id in library.contains { $0.id == id && $0.status.isInRotation } } ?? true)
         }
+    }
+
+    /// The night's newest change to its pick, which a planner's Undo is about: a note after it doesn't count as the night
+    /// having moved, on the server or here.
+    static func newestPickChange(in nightChanges: [PlanChange]) -> PlanChange? {
+        nightChanges.first { $0.kind?.isNote == false }
+    }
+
+    /// Whether to offer Undo on a night's newest note change, to anyone: only while the night still holds those words, and
+    /// only if no later note change has been made. The server asks again under a lock.
+    static func canUndoNote(_ nightChanges: [PlanChange], on night: WeekNight, today: CalendarDay) -> PlanChange? {
+        guard let newest = nightChanges.first(where: { $0.kind?.isNote == true }), newest.kind == .note,
+              NightNote.canEdit(night, today: today), night.note == newest.afterNote else { return nil }
+        return newest
     }
 
     /// Whether to offer Undo on a night's newest change: the server asks all of this again under a lock. Only if the night
@@ -260,6 +285,11 @@ enum PlanChangeText {
             guard let after else { return String(localized: "\(name) undid the last change to \(night), so it's empty again") }
             return String(localized: "\(name) undid the last change to \(night), back to \(after)",
                           comment: "Activity: the person, the night, what it holds now")
+        case .note:
+            return noteLine(change, name: name, night: night)
+        case .noteUndo:
+            return String(localized: "\(name) undid the note on \(night)",
+                          comment: "Activity: the person, then the night, as in Dad undid the note on Tuesday")
         case .pick, nil:
             guard let after else { return String(localized: "\(name) cleared \(night)") }
             guard held(change.before) != nil else {
@@ -276,6 +306,25 @@ enum PlanChangeText {
         let days = [change, other].map(\.nightDate).sorted().map { day($0, today: today, calendar: calendar) }
         return String(localized: "Undo: put \(days[0]) and \(days[1]) back",
                       comment: "Button on a night's detail after a dish was moved, with the two nights it goes back between")
+    }
+
+    private static func noteLine(_ change: PlanChange, name: String, night: String) -> String {
+        guard let note = change.afterNote else {
+            return String(localized: "\(name) removed the note from \(night)",
+                          comment: "Activity: the person, then the night, as in Dad removed the note from Tuesday")
+        }
+        guard change.beforeNote != nil else {
+            return String(localized: "\(name) added a note to \(night): \(note)",
+                          comment: "Activity: the person, the night, and the note's words")
+        }
+        return String(localized: "\(name) changed the note on \(night) to: \(note)",
+                      comment: "Activity: the person, the night, and the note's new words")
+    }
+
+    /// The button for a note change.
+    static func undoNoteTitle(_ change: PlanChange) -> String {
+        guard change.beforeNote != nil else { return String(localized: "Undo: remove the note") }
+        return String(localized: "Undo: back to the earlier note")
     }
 
     /// The button on a night's detail.

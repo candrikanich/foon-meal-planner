@@ -2,7 +2,7 @@
 -- its lock and chip, its freezer item, its leftovers night, its list lines and its request. Planners only, one household
 -- only; one log entry (two rows), undone as one by undo_plan_change.
 begin;
-select plan(74);
+select plan(82);
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true),
@@ -208,6 +208,23 @@ select throws_ok($$ select public.move_dish('00000000-0000-0000-0000-0000000000d
   'a logged dinner stays where it was eaten');
 select throws_ok($$ select public.move_dish('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000002a2', null, '00000000-0000-0000-0000-0000000002a2', null) $$, 'FD001', null,
   'and nothing moves onto it');
+
+-- A note belongs to the night, not the dish (#406) ----------------------------------------------------------
+select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
+select lives_ok($$ select public.set_night_note('00000000-0000-0000-0000-0000000000d2', 'Dinner at 5') $$, 'a note goes on Tuesday');
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+select lives_ok($$ select public.move_dish('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000d0',
+  '00000000-0000-0000-0000-0000000002a2', null, null, null) $$, 'Tuesday''s dish moves to Sunday');
+select is((select note from public.plan_nights where id = '00000000-0000-0000-0000-0000000000d2'), 'Dinner at 5',
+  'the note stays on Tuesday, which is what it was about');
+select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
+select lives_ok($$ select public.set_night_note('00000000-0000-0000-0000-0000000000d0', 'Picnic') $$, 'then a note goes on Sunday');
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+select lives_ok($$ select public.undo_plan_change((select max(id) from public.plan_changes where kind = 'move')) $$,
+  'a note added after the move doesn''t stop the undo');
+select is(pg_temp.held('00000000-0000-0000-0000-0000000000d2'), 'Tacos locked', 'the dish is back on Tuesday');
+select is((select note from public.plan_nights where id = '00000000-0000-0000-0000-0000000000d0'), 'Picnic', 'Sunday keeps its note');
+select is((select note from public.plan_nights where id = '00000000-0000-0000-0000-0000000000d2'), 'Dinner at 5', 'and Tuesday its own');
 
 -- Everyone in the household reads the log; no one else does ------------------------------------------
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');

@@ -147,6 +147,46 @@ final class WeekStore {
         }
     }
 
+    /// Sets a night's note, or removes it when the words are blank. Shown at once; the server keeps the limit and says if
+    /// the night's over. Returns whether it saved.
+    @discardableResult
+    func setNote(_ text: String, nightID: UUID) async -> Bool {
+        guard let index = nightIndex(nightID) else { return false }
+        let note = NightNote.cleaned(text)
+        guard NightNote.length(note ?? "") <= NightNote.maxLength else { return false }
+        guard week?.nights[index].note != note else { return true }
+        week?.nights[index].note = note
+        return await send(nightID: nightID, failure: String(localized: "Couldn't save the note. Check your connection and try again."),
+                          refused: Self.noteRefusals) {
+            [client] in try await client.setNote(nightID, note)
+        }
+    }
+
+    /// Puts back the words before someone's note change. Returns whether it saved.
+    @discardableResult
+    func undoNote(_ change: PlanChange) async -> Bool {
+        guard !undoing.contains(change.nightID), nightIndex(change.nightID) != nil else { return false }
+        undoing.insert(change.nightID)
+        defer { undoing.remove(change.nightID) }
+        let saved = await send(nightID: change.nightID, failure: String(localized: "Couldn't undo it. Check your connection and try again."),
+                               refused: Self.noteRefusals) {
+            [client] in try await client.undoNote(change.id)
+        }
+        guard saved else { return false }
+        if !(await settleThenReload()) {
+            errorMessage = String(localized: "It's undone, but the week didn't refresh. Pull down to see it.")
+        }
+        return true
+    }
+
+    /// What the server's refusals mean for a note, which isn't the swap the shared wording is about.
+    private static let noteRefusals: [String: String] = [
+        "FD012": String(localized: "That note has changed since. Here's the latest."),
+        "FD013": String(localized: "Can't undo that one. Write the note again instead."),
+        "FD030": String(localized: "That night's over, so its note can't change."),
+        "23514": String(localized: "A note can be up to \(NightNote.maxLength) characters.")
+    ]
+
     func toggleLock(nightID: UUID) async {
         guard let index = nightIndex(nightID), let current = week?.nights[index].locked else { return }
         week?.nights[index].locked = !current
@@ -559,7 +599,8 @@ final class WeekStore {
             badges: (night.mealID ?? leftoversDish).map { badges($0, home) } ?? [],
             isLocked: night.locked,
             servingNotes: night.mealID.map { notes($0, home) } ?? [],
-            leftoversNote: leftoversNote
+            leftoversNote: leftoversNote,
+            note: night.note
         )
     }
 
@@ -617,7 +658,8 @@ final class WeekStore {
     /// Queues a write behind the night's previous one, so rapid taps reach the server in the order made.
     /// Returns whether this write saved.
     @discardableResult
-    private func send(nightID: UUID, failure: String, _ write: @escaping @Sendable () async throws -> Void) async -> Bool {
+    private func send(nightID: UUID, failure: String, refused: [String: String] = [:],
+                      _ write: @escaping @Sendable () async throws -> Void) async -> Bool {
         writesStarted += 1
         let previous = lastWrite[nightID]
         let task = Task { () -> Bool in
@@ -627,7 +669,7 @@ final class WeekStore {
                 errorMessage = nil
                 return true
             } catch {
-                errorMessage = message(for: error, otherwise: failure)
+                errorMessage = (error as? PostgrestError)?.code.flatMap { refused[$0] } ?? message(for: error, otherwise: failure)
                 await reload()
                 return false
             }
