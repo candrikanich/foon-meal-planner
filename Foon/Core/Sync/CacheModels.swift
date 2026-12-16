@@ -31,6 +31,9 @@ final class CachedNight {
     var mealName: String?
     var quickPickRaw: String?
     var locked: Bool
+    /// The family's note on the night (#419). Optional with no default needed, so a store from before it opens as it was.
+    /// Each pull replaces the rows, so a note the server cleared (a kid's, when their data goes) is gone at the next sync.
+    var note: String?
 
     init(_ row: NightRow, householdID: UUID) {
         id = row.id
@@ -43,6 +46,7 @@ final class CachedNight {
         mealName = row.mealName
         quickPickRaw = row.quickPick?.rawValue
         locked = row.locked
+        note = row.note
     }
 
     var effort: NightEffort { NightEffort(rawValue: effortRaw) ?? .normal }
