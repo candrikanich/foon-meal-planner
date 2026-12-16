@@ -158,6 +158,9 @@
     "%@ has never been planned or cooked. This can't be undone." : {
 
     },
+    "%@ here" : {
+
+    },
     "%@ is cooking" : {
 
     },
@@ -178,6 +181,48 @@
     },
     "%@ left" : {
 
+    },
+    "%@ moved %@ from %@ to %@" : {
+      "comment" : "Activity: the person, the dish, the night it left, the night it went to",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ moved %2$@ from %3$@ to %4$@"
+          }
+        }
+      }
+    },
+    "%@ moved %@ off %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ moved %2$@ off %3$@"
+          }
+        }
+      }
+    },
+    "%@ moved %@ to %@" : {
+      "comment" : "Activity: the person, the dish, the night it went to",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ moved %2$@ to %3$@"
+          }
+        }
+      }
+    },
+    "%@ moved a dinner on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ moved a dinner on %2$@"
+          }
+        }
+      }
     },
     "%@ needs a parent's OK" : {
 
@@ -274,6 +319,38 @@
     "%@ post" : {
       "comment" : "A shared link with no title"
     },
+    "%@ put %@ and %@ back" : {
+      "comment" : "Activity: undoing a move. The person, then the two nights",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ put %2$@ and %3$@ back"
+          }
+        }
+      }
+    },
+    "%@ put %@ back on %@" : {
+      "comment" : "Activity: undoing a move. The person, the dish, the night",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ put %2$@ back on %3$@"
+          }
+        }
+      }
+    },
+    "%@ put %@ back to empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ put %2$@ back to empty"
+          }
+        }
+      }
+    },
     "%@ put %@ from the freezer on %@" : {
       "comment" : "Activity: the person, the dish, the night",
       "localizations" : {
@@ -352,6 +429,17 @@
     },
     "%@ tonight?" : {
       "comment" : "After-dinner card: the dish, then the question"
+    },
+    "%@ traded %@ and %@" : {
+      "comment" : "Activity: two nights' dinners changed places. The person, then the two nights",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ traded %2$@ and %3$@"
+          }
+        }
+      }
     },
     "%@ undid Double it on %@" : {
       "localizations" : {
@@ -930,6 +1018,9 @@
     "A night someone has already answered by hand keeps that answer." : {
 
     },
+    "A night with a dinner trades places with it. The dish keeps its lock, sides, freezer pick and leftovers night, and the shopping list keeps its nights right. Undo is under Recent changes." : {
+
+    },
     "A note (optional)" : {
 
     },
@@ -1227,8 +1318,14 @@
     "Almost there…" : {
 
     },
+    "Already gone by" : {
+
+    },
     "Already listed, so check the amount: %@." : {
       "comment" : "After a swap: already on the list with another amount than the dish needs"
+    },
+    "Already the same dinner" : {
+
     },
     "Also on the quick list" : {
       "comment" : "A row's other line"
@@ -1250,6 +1347,9 @@
     },
     "An estimate: %@ for each week planned in Foon." : {
       "comment" : "Family stats: footnote under the planning time saved; the argument is a duration like \"30 minutes\""
+    },
+    "An event night" : {
+
     },
     "An example post. Nothing is saved." : {
 
@@ -1771,6 +1871,9 @@
     "Couldn't load your year" : {
 
     },
+    "Couldn't move the dinner. Check your connection and try again." : {
+
+    },
     "Couldn't open that photo. Try another." : {
 
     },
@@ -1983,6 +2086,9 @@
     },
     "Dinner tonight" : {
       "comment" : "Prep reminder title"
+    },
+    "Dinner's already logged" : {
+
     },
     "Dinners" : {
 
@@ -2971,6 +3077,9 @@
     "It's archived; this puts it back in rotation." : {
 
     },
+    "It's moved, but the week didn't refresh. Pull down to see it." : {
+
+    },
     "It's undone, but the week didn't refresh. Pull down to see it." : {
 
     },
@@ -3060,6 +3169,9 @@
     "Leftovers" : {
 
     },
+    "Leftovers follow their dish. Move the dish instead" : {
+
+    },
     "Leftovers from last night" : {
       "comment" : "Reason chip: the night after a big batch"
     },
@@ -3112,6 +3224,9 @@
 
     },
     "Locked" : {
+
+    },
+    "Locked. Unlock it to move a dish here" : {
 
     },
     "Look back at the year's dinners together." : {
@@ -3318,11 +3433,20 @@
     "Most recipe sites work. Foon reads the recipe card, not the whole page." : {
 
     },
+    "Move %@ to" : {
+
+    },
     "Move dinner from the freezer to the fridge to thaw." : {
       "comment" : "Prep reminder body: a freezer night"
     },
     "Move the meat to the fridge to thaw" : {
       "comment" : "Suggested prep step"
+    },
+    "Move to another night" : {
+
+    },
+    "Move to another night: none is free" : {
+
     },
     "Name" : {
 
@@ -3577,6 +3701,9 @@
 
     },
     "Nothing on trial" : {
+
+    },
+    "Nothing planned" : {
 
     },
     "Nothing planned yet" : {
@@ -3977,6 +4104,9 @@
     "Puts back what this night held before its last change" : {
 
     },
+    "Puts both nights back to what they held before the move" : {
+
+    },
     "Puts staples back in stock" : {
 
     },
@@ -3984,6 +4114,9 @@
 
     },
     "Puts things on your family's quick list." : {
+
+    },
+    "Puts this dinner on another night this week, trading places if there's one there" : {
 
     },
     "Quick" : {
@@ -4897,6 +5030,12 @@
     "The dish is on that night, but the idea wasn't marked planned. Tap it again." : {
 
     },
+    "The dish there has leftovers %@, which would come first" : {
+      "comment" : "Move to another night: why trading would put another dish's leftovers before it"
+    },
+    "The family is away" : {
+
+    },
     "The family likes it" : {
       "comment" : "Reason chip"
     },
@@ -5052,6 +5191,9 @@
     },
     "This deletes the sample family and everything in it. You keep your account and go back to start your own household." : {
 
+    },
+    "This dish has leftovers %@, so it has to stay before them" : {
+      "comment" : "Move to another night: why a doubled dish can't go on or after its leftovers night"
     },
     "This dish has no steps yet. Add them on the meal to cook along here." : {
 
@@ -5211,6 +5353,9 @@
     "Toss" : {
 
     },
+    "Trades places with %@" : {
+
+    },
     "Tradition" : {
       "comment" : "Reason chip: a standing weekday tradition"
     },
@@ -5326,6 +5471,17 @@
     },
     "Undo: leave it empty" : {
 
+    },
+    "Undo: put %@ and %@ back" : {
+      "comment" : "Button on a night's detail after a dish was moved, with the two nights it goes back between",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Undo: put %1$@ and %2$@ back"
+          }
+        }
+      }
     },
     "Undo: remove the note" : {
 
