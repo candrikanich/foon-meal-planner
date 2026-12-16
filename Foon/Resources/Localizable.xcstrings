@@ -838,12 +838,12 @@
         }
       }
     },
-    "%lld of %lld. It shows on the quick list, where everyone can see it." : {
+    "%lld of %lld. A note is optional. It shows on the quick list, where everyone can see it." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld of %2$lld. It shows on the quick list, where everyone can see it."
+            "value" : "%1$lld of %2$lld. A note is optional. It shows on the quick list, where everyone can see it."
           }
         }
       }
@@ -3279,6 +3279,9 @@
     "Let the family know" : {
 
     },
+    "Let them know" : {
+
+    },
     "Library" : {
 
     },
@@ -5362,7 +5365,7 @@
     "This is the sample family. Delete it and set up your own; you keep your account." : {
 
     },
-    "This item's note is full." : {
+    "This item's note is full, so your note won't be added. The family is still told." : {
 
     },
     "This month" : {

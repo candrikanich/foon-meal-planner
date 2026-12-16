@@ -66,6 +66,47 @@ struct CouldntFindPushTests {
         #expect(service.pendingCount == 0)
     }
 
+    private func sentWhenOnline(_ container: ModelContainer, _ run: (SyncService) async -> Void) async throws -> [OfflineChange] {
+        let sent = Mutex<[OfflineChange]>([])
+        let service = SyncService(householdID: household, context: container.mainContext, client: .fake(
+            snapshot: { snapshot }, send: { change in sent.withLock { $0.append(change) } }))
+        await service.pull()
+        await run(service)
+        return sent.withLock { $0 }
+    }
+
+    private func isTell(_ change: OfflineChange?) -> Bool {
+        if case .tellFamilyCouldntFind = change { return true }
+        return false
+    }
+
+    @Test func aNoteIsAddedThenTheFamilyIsTold() async throws {
+        let sent = try await sentWhenOnline(try SyncService.inMemoryContainer()) {
+            await $0.letFamilyKnow(itemID: beef, typed: " They were out ", existingNote: nil)
+        }
+        #expect(sent.count == 2)
+        guard case .addToList(_, _, .quick, _, _, let note, _, _, _, nil) = sent[0] else { Issue.record("the note first"); return }
+        #expect(note == "They were out")
+        #expect(isTell(sent.last))
+    }
+
+    @Test func noNoteStillTellsTheFamily() async throws {
+        let sent = try await sentWhenOnline(try SyncService.inMemoryContainer()) {
+            await $0.letFamilyKnow(itemID: beef, typed: "  \n ", existingNote: nil)
+        }
+        #expect(sent.count == 1 && isTell(sent.first), "no note added, one tell")
+    }
+
+    @Test func aFullLineStillTellsTheFamilyAndKeepsItsAllergyNote() async throws {
+        let allergy = "Allergy: " + String(repeating: "x", count: 380)
+        #expect(!ListNotes.fits("They were out", after: allergy))
+        #expect(ListNotes.noteToAdd("They were out", after: allergy) == nil)
+        let sent = try await sentWhenOnline(try SyncService.inMemoryContainer()) {
+            await $0.letFamilyKnow(itemID: beef, typed: "They were out", existingNote: allergy)
+        }
+        #expect(sent.count == 1 && isTell(sent.first), "the note isn't added, so nothing can cut the allergy note")
+    }
+
     @Test func theTellChangesNothingOnThisPhone() async throws {
         let container = try SyncService.inMemoryContainer()
         let service = SyncService(householdID: household, context: container.mainContext,

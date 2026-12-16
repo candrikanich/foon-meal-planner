@@ -111,14 +111,8 @@ struct StoreModeView: View {
                 }
             }
             .sheet(item: $noting) { entry in
-                FamilyNoteSheet(itemName: entry.name, existingNote: entry.lineNote) { note in
-                    Task {
-                        await sync?.addToList(itemID: entry.itemID, list: .quick, note: note)
-                        // After the note, so the planners are sent to a list that already says why.
-                        if let householdID = household.household?.id {
-                            await sync?.perform(.tellFamilyCouldntFind(householdID: householdID, tappedAt: .now))
-                        }
-                    }
+                FamilyNoteSheet(itemName: entry.name, existingNote: entry.lineNote) { typed in
+                    Task { await sync?.letFamilyKnow(itemID: entry.itemID, typed: typed, existingNote: entry.lineNote) }
                 }
             }
             .alert(summaryTitle, isPresented: Binding(get: { finished != nil }, set: { if !$0 { finished = nil } })) {
