@@ -94,6 +94,8 @@ struct ReminderNight: Codable, Equatable, Identifiable, Sendable {
     var quickPick: QuickPick?
     var leftoversFrom: UUID?
     var stashItemID: UUID?
+    /// Who's down as the night's cook (an open claim), whoever they are: the thaw reminder goes to them. Not a name.
+    var cookID: UUID?
     var prepSteps: [ReminderPrep] = []
     var attendance: [UUID: Bool] = [:]
     /// Who's already answered this night's check-in, on any phone.
@@ -109,7 +111,7 @@ struct ReminderNight: Codable, Equatable, Identifiable, Sendable {
 }
 
 extension ReminderNight {
-    /// By hand for `checkedIn` alone: a snapshot cached before it existed has to keep reading, or an offline launch after an
+    /// By hand for `checkedIn` and `cookID`: a snapshot cached before they existed has to keep reading, or an offline launch after an
     /// update would call off every pending reminder.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -120,6 +122,7 @@ extension ReminderNight {
         quickPick = try container.decodeIfPresent(QuickPick.self, forKey: .quickPick)
         leftoversFrom = try container.decodeIfPresent(UUID.self, forKey: .leftoversFrom)
         stashItemID = try container.decodeIfPresent(UUID.self, forKey: .stashItemID)
+        cookID = try container.decodeIfPresent(UUID.self, forKey: .cookID)
         prepSteps = try container.decode([ReminderPrep].self, forKey: .prepSteps)
         attendance = try container.decode([UUID: Bool].self, forKey: .attendance)
         checkedIn = try container.decodeIfPresent(Set<UUID>.self, forKey: .checkedIn) ?? []
@@ -229,6 +232,12 @@ extension ReminderID {
 
     static func prep(me: UUID, night: UUID, meal: UUID, kind: PrepKind, leadHours: Int, twin: Int = 0) -> String {
         "\(prefix)\(me.uuidString).prep.\(night.uuidString).\(meal.uuidString).\(kind.rawValue)-\(leadHours)-\(twin)"
+    }
+
+    /// Moving dinner from the freezer to the fridge. By night and item, so moving the night keeps the same reminder (it just
+    /// goes at another time) and a different item on the night is a different one.
+    static func thaw(me: UUID, night: UUID, item: UUID) -> String {
+        "\(prefix)\(me.uuidString).thaw.\(night.uuidString).\(item.uuidString)"
     }
 
     static func afterDinner(me: UUID, night: UUID, meal: UUID) -> String {

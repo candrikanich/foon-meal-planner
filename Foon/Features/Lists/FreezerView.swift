@@ -27,13 +27,20 @@ struct FreezerView: View {
                             row(item)
                                 .accessibilityAction(named: Text("Used up")) { change(.used, item) }
                                 .accessibilityAction(named: Text("Toss")) { change(.archived, item) }
+                                .accessibilityActions { if item.portions != nil { Button("Use one") { useOne(item) } } }
                             Spacer(minLength: Spacing.s)
                             // The frame's "Use", in the app's words: the swipe and the menu stay for Toss.
-                            Button("Used up") { change(.used, item) }
-                                .font(.foonCaption)
-                                .buttonStyle(.borderless)
-                                .tint(Palette.paprika)
-                                .accessibilityLabel("Mark \(item.mealName) used up")
+                            VStack(alignment: .trailing, spacing: Spacing.xs) {
+                                if item.portions != nil {
+                                    Button("Use one") { useOne(item) }
+                                        .accessibilityLabel("Use one portion of \(item.mealName)")
+                                }
+                                Button("Used up") { change(.used, item) }
+                                    .accessibilityLabel("Mark \(item.mealName) used up")
+                            }
+                            .font(.foonCaption)
+                            .buttonStyle(.borderless)
+                            .tint(Palette.paprika)
                         }
                             .swipeActions(edge: .leading) {
                                 Button("Used up", systemImage: "checkmark") { change(.used, item) }.tint(Palette.herb)
@@ -42,6 +49,7 @@ struct FreezerView: View {
                                 Button("Toss", systemImage: "archivebox") { change(.archived, item) }.tint(Palette.caution)
                             }
                             .contextMenu {
+                                if item.portions != nil { Button("Use one", systemImage: "minus.circle") { useOne(item) } }
                                 Button("Used up", systemImage: "checkmark") { change(.used, item) }
                                 Button("Toss", systemImage: "archivebox") { change(.archived, item) }
                             }
@@ -126,6 +134,9 @@ struct FreezerView: View {
         } ?? []
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(item.mealName).font(.foonHeadline).foregroundStyle(Palette.ink)
+            if item.state == .in {
+                Text(FreezerStash.portionsText(item.portions)).font(.foonCaption).foregroundStyle(Palette.ink)
+            }
             Text(FreezerStash.madeText(item.madeOn, today: today)).font(.foonCaption).foregroundStyle(.secondary)
             ForEach(flags, id: \.summary) { flag in
                 Chip(text: flag.summary, systemImage: "exclamationmark.triangle.fill", tint: Palette.caution)
@@ -151,6 +162,10 @@ struct FreezerView: View {
     private func change(_ state: FreezerItem.State, _ item: FreezerItem) {
         Task { await freezer.setState(state, item: item) }
     }
+
+    private func useOne(_ item: FreezerItem) {
+        Task { await freezer.usePortion(of: item) }
+    }
 }
 
 /// Which dish and when it was made. The date runs up to today on the household's calendar, as the server checks it.
@@ -162,6 +177,9 @@ struct FreezerAddSheet: View {
     @State private var search = ""
     @State private var madeOn = Date.now
     @State private var saving = false
+    @State private var portionsText = ""
+
+    private var entry: FreezerStash.PortionsEntry { FreezerStash.PortionsEntry(portionsText) }
 
     private var calendar: Calendar { (household.household?.planningSettings ?? HouseholdSettings()).dayCalendar }
 
@@ -181,12 +199,24 @@ struct FreezerAddSheet: View {
                         DatePicker("Made on", selection: $madeOn, in: ...Date.now, displayedComponents: .date)
                             .environment(\.calendar, calendar)
                             .environment(\.timeZone, calendar.timeZone)
+                        TextField("Portions", text: $portionsText, prompt: Text("Optional"))
+                            #if os(iOS)
+                            .keyboardType(.numberPad)
+                            #endif
+                        if entry.isInvalid {
+                            Label("Use a number from 1 to 99, or leave it blank for some.", systemImage: "exclamationmark.circle")
+                                .font(.foonCaption)
+                                .foregroundStyle(Palette.caution)
+                        }
+                    } footer: {
+                        Text("How many dinners' worth are in the bag? Leave it blank if you're not sure.")
                     }
                     Section("Which dish?") {
                         if meals.isEmpty { Text("No dishes match. Add it to your library first.").foregroundStyle(.secondary) }
                         ForEach(meals) { meal in
                             Button(meal.name) { Task { await add(meal) } }
                                 .tint(Palette.ink)
+                                .disabled(entry.isInvalid)
                                 .accessibilityHint("Adds it to the freezer")
                         }
                     }
@@ -212,14 +242,20 @@ struct FreezerAddSheet: View {
     private func add(_ meal: LibraryMeal) async {
         saving = true
         defer { saving = false }
-        if await freezer.add(mealID: meal.id, madeOn: CalendarDay(madeOn, calendar: calendar)) { dismiss() }
+        let made = CalendarDay(madeOn, calendar: calendar)
+        if await freezer.add(mealID: meal.id, madeOn: made, portions: entry.portions) { dismiss() }
     }
 }
 
-#Preview("Add") {
+#Preview("Add") { addPreview() }
+#Preview("Add · Dark") { addPreview().preferredColorScheme(.dark) }
+#Preview("Add · AX2") { addPreview().dynamicTypeSize(.accessibility2) }
+
+@MainActor
+private func addPreview() -> some View {
     let household = HouseholdStore.preview()
     let library = LibraryStore(householdID: Household.sample.id, client: .preview())
-    FreezerAddSheet()
+    return FreezerAddSheet()
         .environment(household)
         .environment(library)
         .environment(FreezerStore(householdID: Household.sample.id, client: .preview))

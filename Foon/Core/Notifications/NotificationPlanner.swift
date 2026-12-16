@@ -19,6 +19,8 @@ enum NotificationPlanner {
         var pushesSent: [SentPush] = []
         /// Each night, or weekly after three prompts in a row went unanswered.
         var cadence = RatingCadence()
+        /// This person's switch for "move dinner to the fridge" on freezer nights (Family → Reminders on this device).
+        var thawsFreezerNights = true
         var now: Date
     }
 
@@ -38,6 +40,8 @@ enum NotificationPlanner {
     static let recapTime = "10:00"
     /// How far before a quiet stretch a prep reminder moves to, so it isn't the last thing at bedtime.
     static let quietMargin: TimeInterval = 15 * 60
+    /// When the evening-before thaw reminder goes: after supper's cleared, before quiet hours begin.
+    static let thawTime = "19:30"
 
     static func plan(_ inputs: Inputs) -> [PlannedReminder] {
         guard let snapshot = inputs.snapshot, inputs.settings.onboarded, inputs.me.status != .removed,
@@ -80,7 +84,7 @@ enum NotificationPlanner {
 
         func candidates() -> [Candidate] {
             let rating = inputs.cadence.isWeekly ? roundup() : afterDinner()
-            let first = timeToPlan() + prep() + rating + checkIn() + weeklyRecap()
+            let first = timeToPlan() + prep() + freezerThaw() + rating + checkIn() + weeklyRecap()
             return rules.followsUp ? first + first.compactMap(followUp) : first
         }
 
@@ -139,6 +143,34 @@ enum NotificationPlanner {
                         route: .night(night.id, night.date)))
                 }
             }
+        }
+
+        /// A freezer night's reminder to move dinner to the fridge, the evening before. It's a prep reminder, so every preset
+        /// sends it, it shares the week's budget with the rest, and it follows up as they do. The words are ours and name no
+        /// dish, like the others. Nothing for a night that's gone by or logged: no evening before is left to remind.
+        private func freezerThaw() -> [Candidate] {
+            guard rules.kinds.contains(.prep), inputs.thawsFreezerNights else { return [] }
+            return plannableNights().compactMap { night -> Candidate? in
+                guard night.mealID != nil, let item = night.stashItemID, night.quickPick == nil, !night.hasLog,
+                      remindsAboutFreezerThaw(night), let dinner = DinnerPrompts.moment(
+                        night.dinnerTime ?? settings.dinnerTime, on: night.date, calendar: calendar),
+                      let fire = DinnerPrompts.moment(NotificationPlanner.thawTime, on: night.date.adding(days: -1, calendar: calendar),
+                                                      calendar: calendar) else { return nil }
+                return Candidate(reminder: PlannedReminder(
+                    id: ReminderID.thaw(me: me.id, night: night.id, item: item), kind: .prep, nightID: night.id, fireAt: fire,
+                    dinnerAt: dinner, title: "", body: ReminderText.thawFromFreezerBody, route: .night(night.id, night.date)))
+            }
+        }
+
+        /// Whoever's cooking, if they can be told: still in the family, home, with a phone of their own. Otherwise the same
+        /// people as any prep reminder, the planners home that night.
+        private func remindsAboutFreezerThaw(_ night: ReminderNight) -> Bool {
+            if let cook = night.cookID,
+               let member = inputs.members.first(where: { $0.id == cook }), member.status != .removed, member.userID != nil,
+               !member.eatsSeparately, night.attendance[cook] != false, !member.isAway(today: night.date) {
+                return cook == me.id
+            }
+            return remindsAboutPrep(night)
         }
 
         /// Whoever was expected, about an hour after dinner, for a dish: the same rule and the same time as the card on This
@@ -387,6 +419,11 @@ enum ReminderText {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).weekday(.wide)
         let weekday = night.date(in: calendar).formatted(style)
         return String(localized: "Dinner on \(weekday)", comment: "Prep reminder title: a weekday")
+    }
+
+    /// No dish name: nothing on a lock screen uses one. The card says which.
+    static var thawFromFreezerBody: String {
+        String(localized: "Move dinner from the freezer to the fridge to thaw.", comment: "Prep reminder body: a freezer night")
     }
 
     static func prepBody(_ kind: PrepKind) -> String {

@@ -716,6 +716,9 @@
         }
       }
     },
+    "%lld portions" : {
+      "comment" : "Freezer stash: how many portions are left"
+    },
     "%lld requests waiting" : {
 
     },
@@ -845,6 +848,9 @@
     },
     "1 of %lld dinners was someone else's idea" : {
       "comment" : "Family stats: dishes asked for by someone other than a planner"
+    },
+    "1 portion" : {
+      "comment" : "Freezer stash: one portion left"
     },
     "1 request waiting" : {
 
@@ -2812,6 +2818,9 @@
     "How it works" : {
 
     },
+    "How many dinners' worth are in the bag? Leave it blank if you're not sure." : {
+
+    },
     "How much %@ is left" : {
 
     },
@@ -3309,6 +3318,9 @@
     "Most recipe sites work. Foon reads the recipe card, not the whole page." : {
 
     },
+    "Move dinner from the freezer to the fridge to thaw." : {
+      "comment" : "Prep reminder body: a freezer night"
+    },
     "Move the meat to the fridge to thaw" : {
       "comment" : "Suggested prep step"
     },
@@ -3765,6 +3777,9 @@
     "Opens your year in dinners" : {
       "comment" : "Yearly recap card: what tapping it does"
     },
+    "Optional" : {
+
+    },
     "Optional helper jobs that rotate among whoever's home." : {
 
     },
@@ -3915,6 +3930,9 @@
     "Pork" : {
       "comment" : "Food rule: what the household skips"
     },
+    "Portions" : {
+
+    },
     "Prep ahead" : {
 
     },
@@ -4043,7 +4061,7 @@
     "Remind me in an hour" : {
       "comment" : "Prep reminder action"
     },
-    "Reminders about dinner, sent from this device. Foon works the same without them, and cook mode's timers have their own alerts." : {
+    "Reminders about dinner, sent from this device. Foon works the same without them, and cook mode's timers have their own alerts. The thaw reminder comes the evening before a night planned from the freezer: to whoever's cooking, or else the planners." : {
 
     },
     "Reminders on this device" : {
@@ -4418,6 +4436,9 @@
     },
     "Snap a picture at the table some night. Once that dinner is logged, it shows up here." : {
 
+    },
+    "Some portions" : {
+      "comment" : "Freezer stash: nobody counted the portions"
     },
     "Some sites don't let apps read their recipes. You can add the ingredients yourself." : {
 
@@ -4850,6 +4871,9 @@
 
     },
     "Thaw first" : {
+
+    },
+    "Thaw reminder for freezer nights" : {
 
     },
     "Thawing, marinating, starting the slow cooker. Planners get a reminder this long before dinner." : {
@@ -5343,6 +5367,15 @@
 
     },
     "Update the list · 1 item" : {
+
+    },
+    "Use a number from 1 to 99, or leave it blank for some." : {
+
+    },
+    "Use one" : {
+
+    },
+    "Use one portion of %@" : {
 
     },
     "Use the sample family as your household?" : {

@@ -15,6 +15,8 @@ struct ReminderDevice: @unchecked Sendable {
     private static let dinnerAnswersKey = "foon.reminder.dinnerAnswers"
     private static let declinedKey = "foon.reminder.declined"
     private static let optedInKey = "foon.reminder.optedIn"
+    /// Who turned off the freezer thaw reminder on this device. A list of the people who said no, so everyone starts with it on.
+    private static let freezerThawOffKey = "foon.reminder.freezerThawOff"
     /// Answers can be written and read from different threads.
     private static let answersLock = Mutex(())
 
@@ -140,6 +142,14 @@ struct ReminderDevice: @unchecked Sendable {
 
     func setOptedIn(_ on: Bool, for member: UUID) {
         set(on, member: member, key: Self.optedInKey)
+    }
+
+    func thawsFreezerNights(_ member: UUID) -> Bool {
+        !(defaults.stringArray(forKey: Self.freezerThawOffKey)?.contains(member.uuidString) ?? false)
+    }
+
+    func setThawsFreezerNights(_ on: Bool, for member: UUID) {
+        set(!on, member: member, key: Self.freezerThawOffKey)
     }
 
     func hasDeclined(_ member: UUID) -> Bool {

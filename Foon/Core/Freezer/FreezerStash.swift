@@ -19,16 +19,20 @@ struct FreezerItem: Identifiable, Equatable, Sendable, Decodable {
     let state: State
     /// The night it's planned on, while one holds it.
     let plannedOn: CalendarDay?
+    /// How many portions are left, when someone said. Nil is "some": it's used up whole, never counted down.
+    let portions: Int?
 
-    init(id: UUID, mealID: UUID, mealName: String, madeOn: CalendarDay, state: State, plannedOn: CalendarDay? = nil) {
+    init(id: UUID, mealID: UUID, mealName: String, madeOn: CalendarDay, state: State, plannedOn: CalendarDay? = nil,
+         portions: Int? = nil) {
         (self.id, self.mealID, self.mealName, self.madeOn, self.state, self.plannedOn) = (id, mealID, mealName, madeOn, state, plannedOn)
+        self.portions = portions
     }
 
     private struct MealName: Decodable { let name: String }
     private struct Night: Decodable { let date: CalendarDay }
 
     private enum CodingKeys: String, CodingKey {
-        case id, state, meals
+        case id, state, meals, portions
         case mealID = "meal_id"
         case madeOn = "made_on"
         case planNights = "plan_nights"
@@ -43,6 +47,7 @@ struct FreezerItem: Identifiable, Equatable, Sendable, Decodable {
         // A state from a newer app reads as gone: never offered, and the list still loads.
         state = State(rawValue: try container.decode(String.self, forKey: .state)) ?? .archived
         plannedOn = try container.decodeIfPresent([Night].self, forKey: .planNights)?.first?.date
+        portions = try container.decodeIfPresent(Int.self, forKey: .portions)
     }
 }
 
@@ -50,8 +55,10 @@ struct FreezerItem: Identifiable, Equatable, Sendable, Decodable {
 /// item, so a phone with an old copy can't overwrite another's.
 struct FreezerClient: Sendable {
     var items: @Sendable (_ householdID: UUID) async throws -> [FreezerItem]
-    var add: @Sendable (_ householdID: UUID, _ mealID: UUID, _ madeOn: CalendarDay) async throws -> Void
+    var add: @Sendable (_ householdID: UUID, _ mealID: UUID, _ madeOn: CalendarDay, _ portions: Int?) async throws -> Void
     var setState: @Sendable (_ itemID: UUID, _ state: FreezerItem.State) async throws -> Void
+    /// "Use one": a portion off, and the last one marks the item used up.
+    var usePortion: @Sendable (_ itemID: UUID) async throws -> Void
 }
 
 extension FreezerClient {
@@ -59,24 +66,40 @@ extension FreezerClient {
         FreezerClient(
             items: { householdID in
                 try await client.from("freezer_stash")
-                    .select("id, meal_id, made_on, state, meals(name), plan_nights(date)")
+                    .select("id, meal_id, made_on, state, portions, meals(name), plan_nights(date)")
                     .eq("household_id", value: householdID)
                     .order("made_on")
                     .execute()
                     .value
             },
-            add: { householdID, mealID, madeOn in
-                try await client.rpc("add_to_freezer", params: [
-                    "target_household": householdID.uuidString, "target_meal": mealID.uuidString,
-                    "made": madeOn.isoString
-                ]).execute()
+            add: { householdID, mealID, madeOn, portions in
+                try await client.rpc("add_to_freezer", params: AddParams(
+                    targetHousehold: householdID, targetMeal: mealID, made: madeOn.isoString, portions: portions
+                )).execute()
             },
             setState: { itemID, state in
                 try await client.rpc("set_freezer_item", params: [
                     "target_item": itemID.uuidString, "new_state": state.rawValue
                 ]).execute()
+            },
+            usePortion: { itemID in
+                try await client.rpc("use_freezer_portion", params: ["target_item": itemID.uuidString]).execute()
             }
         )
+    }
+}
+
+/// A blank count is left out, not sent as null: the server's default says "some" the same way an older app does.
+private struct AddParams: Encodable, Sendable {
+    let targetHousehold: UUID
+    let targetMeal: UUID
+    let made: String
+    let portions: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case targetHousehold = "target_household"
+        case targetMeal = "target_meal"
+        case made, portions
     }
 }
 
@@ -121,6 +144,40 @@ enum FreezerStash {
                 let check = AllergyMatcher.check(meal: meal, library: library, members: athome)
                 return Offer(item: item, meal: meal, flags: check.flags, uncheckedNote: check.note)
             }
+    }
+
+    /// "4 portions" on a row. No count is "Some portions": someone froze it without counting.
+    static func portionsText(_ portions: Int?) -> String {
+        switch portions {
+        case nil: String(localized: "Some portions", comment: "Freezer stash: nobody counted the portions")
+        case 1?: String(localized: "1 portion", comment: "Freezer stash: one portion left")
+        case let count?: String(localized: "\(count) portions", comment: "Freezer stash: how many portions are left")
+        }
+    }
+
+    /// What was typed in the portions field when adding: blank is "some", 1 to 99 is a count (the server's range), and
+    /// anything else is wrong, never quietly "some".
+    enum PortionsEntry: Equatable {
+        case some
+        case count(Int)
+        case invalid
+
+        init(_ text: String) {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                self = .some
+            } else if let count = Int(trimmed), (1...99).contains(count) {
+                self = .count(count)
+            } else {
+                self = .invalid
+            }
+        }
+
+        var portions: Int? {
+            if case .count(let count) = self { count } else { nil }
+        }
+
+        var isInvalid: Bool { self == .invalid }
     }
 
     /// "Made Oct 3 · 3 weeks ago". A date ahead of today (a phone whose clock disagrees) gets no age rather than a wrong one.
