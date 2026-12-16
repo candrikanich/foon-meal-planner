@@ -143,23 +143,48 @@ Each phase is its own issue and PR off `main`, with no stacking.
    - All four reactions stay one tap.
 6. **New features from the frames.** Only the ones Chris picks, one issue each, each with a docs/spec.md update.
 
+### Status (2026-12-16)
+
+The handoff's code is done; visual checks are not (see "Still open").
+
+| Phase | PRs | Issues |
+|---|---|---|
+| Docs + Cook mode allergy flags | #383, #384 | #335, #382 |
+| 1. Tokens | none needed (findings under Phase 1) | |
+| 2. Tonight sheet | #386 | #385 |
+| 3. Sheets (03, 04) | #388 | #387 |
+| 5. Groups 05–10 | #390, #392, #394, #396, #398, #400 | #389, #391, #393, #395, #397, #399 |
+| 4. Onboarding | #402 | #401 |
+| 6. Features | #413–#418, #420–#424, #427 | #403–#412, #419 |
+
+**Phase 6 decisions (Chris, 2026-12-15 and 16).** Each is also in docs/spec.md.
+
+- **Poll voter names** (#403): every vote shows its name, kids included. Only votes from people home tonight count, so a voter marked out drops off with their vote.
+- **Away dates per person** (#404): an answer set by hand wins over an away stretch.
+- **Couldn't find it** (#405): "Let them know" sends planners who are home "Ben couldn't find something. Tap to see the list." It names no item and carries no note. It sends even when the note is empty or the line's note is full (the note is added only when it fits, and an allergy note is never cut). The plain Couldn't find it tap stays silent. Planners on Light are skipped.
+- **Night note** (#406): a kid's note is erased on kid delete and consent withdrawal.
+- **Move a dish** (#407): a cook's claim and the night note stay with the night.
+- **Dinner jobs** (#409): in week rotation, a job nobody can cover stays unassigned.
+- **Food rules** (#410): Keep weeknights quick is off by default. Meat-free nights are a deliberate exception to "never claims a dish is meatless"; a side with no ingredients or missing from the library fails the check.
+- **Poll close time** (#411): the server caps a close that's too late at dinner and refuses one under 10 minutes.
+- **Household rename** (#412): planners only, 1–50 characters, checked on the server.
+- **This Week offline** (#419): covers the app already open when signal drops. A failed save goes back to the week the server last confirmed. Cold launch offline is #428, waiting on a privacy decision about keeping allergies on the phone.
+
+**Not built, by choice:**
+- *Maybe, deferred:* who's home in Plan it (04c), week recap carry-over (10d), onboarding "Try planning" and "Try the shopping list" demos (02b), Edit idea (07).
+- *Don't build:* renamed or hidden reactions (10c), an allergy-flags toggle (09), hand-entered allergens or a free-text allergy note (05, 06), hard-deleting ideas (07), typed dinner memories (09g), effort on a dish (05), the merged onboarding screen, emoji picker, Kitchen as a hub, Save on tap-to-save screens, a custom receipt camera, Pantry and Fridge groups, receipt-apply toggles, allergen flags on receipt lines.
+
+**Still open:**
+- Previews were never rendered, and nothing was compared with the dark and AX2 frames. That is the last item on #357.
+- Device checks: household rename as planner and member; This Week in airplane mode.
+- Prod migrations for #414, #416, #417, #418, #420, #421, #422, #423 and #424 wait on migrate-prod.
+- Follow-ups: a moved freezer night can send a second thaw reminder; jobs the app can't assign can't be picked by hand; "Pull down to try again." shows on forms that can't be pulled.
+- Figma, for the designer: the Type section still shows SF Pro Rounded, and the secondary tint is labeled 14% but set to 8%.
+
 ### Open questions
 
 1. ~~Say "kitchen" in the UI, or keep household and Family?~~ Keep household and Family (2026-12-15).
 2. ~~Frame 02c, the family charter ("At our table"): build it with nothing stored, or cut it?~~ Cut (2026-12-15). It never replaces the Terms gate or the allergy consent.
-3. Which new features from the frames, if any? Candidates:
-   - Per-night dinner note
-   - Move or remove a night's dish
-   - Multiple-choice polls with voter names
-   - Couldn't find it options
-   - Freezer portions and thaw reminders
-   - New food-rule types
-   - Manual job assignment and rotation pairs
-   - Per-person away dates
-   - Effort in saved schedules
-   - Typed dinner memories (conflicts with the spec's photo-only memories)
-   - Week recap carry-over
-   - Receipt-apply toggles
-   - Household rename
+3. ~~Which new features from the frames?~~ Picked 2026-12-15: away dates per person, Couldn't find it options, night note, move a dish, freezer portions, dinner jobs, food rules, poll close time, household rename, plus poll voter names. See Status above.
 4. The frames are iPhone only. Keep today's iPad and Mac layouts?
 5. Are there notes in the Figma spec block "Design Quiet Kitchen screens"? The API couldn't read it.
