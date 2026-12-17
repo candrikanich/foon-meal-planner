@@ -196,8 +196,9 @@ enum FreezerStash {
     }
 
     /// Without the dish there's nothing to check allergies against, and no flag mustn't read as safe.
-    static func allergyUnknownNote(for meal: LibraryMeal?, isLoading: Bool) -> String? {
-        guard meal == nil, !isLoading else { return nil }
+    static func allergyUnknownNote(for meal: LibraryMeal?, lookup: LibraryLookup) -> String? {
+        if lookup == .unread { return AllergyMatcher.offlineNote }
+        guard meal == nil, !lookup.isWaiting else { return nil }
         return String(localized: "Couldn't check this one for allergies. Pull down to try again.")
     }
 

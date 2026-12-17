@@ -25,7 +25,7 @@ private func card(_ target: WeekNight, week: [WeekNight]? = nil, store: LibraryS
     card(target, week: week, library: store.meals, allergies: store.allergies, lookup: store.lookup)
 }
 
-private let unknownNote = FreezerStash.allergyUnknownNote(for: nil, isLoading: false)!
+private let unknownNote = FreezerStash.allergyUnknownNote(for: nil, lookup: .failed)!
 
 private func allergyTexts(_ card: DayCardModel) -> [String] {
     card.badges.compactMap { badge in
@@ -368,11 +368,11 @@ struct FlagsBeforeChoosingTests {
 
     @Test func aCatalogDishIsFlaggedForWhoeversHome() {
         let dish = CatalogDish.fixture(name: "Mac", ingredients: ["milk"])
-        #expect(NightBadges.allergyCheck(catalog: dish, allergies: noraAllergies, home: [nora.id]).texts == ["Contains milk (Nora)"])
-        #expect(NightBadges.allergyCheck(catalog: dish, allergies: noraAllergies, home: [owen.id]) == AllergyCheck())
+        #expect(NightBadges.allergyCheck(catalog: dish, allergies: noraAllergies, home: [nora.id], lookup: .loaded).texts == ["Contains milk (Nora)"])
+        #expect(NightBadges.allergyCheck(catalog: dish, allergies: noraAllergies, home: [owen.id], lookup: .loaded) == AllergyCheck())
         let empty = CatalogDish.fixture(name: "Mystery")
-        #expect(NightBadges.allergyCheck(catalog: empty, allergies: noraAllergies, home: [nora.id]).note != nil)
-        #expect(NightBadges.allergyCheck(catalog: empty, allergies: noraAllergies, home: [owen.id]) == AllergyCheck())
+        #expect(NightBadges.allergyCheck(catalog: empty, allergies: noraAllergies, home: [nora.id], lookup: .loaded).note != nil)
+        #expect(NightBadges.allergyCheck(catalog: empty, allergies: noraAllergies, home: [owen.id], lookup: .loaded) == AllergyCheck())
     }
 
     /// Someone added after the week was made has no row on its nights until a planner's phone fills them in. Nobody's said

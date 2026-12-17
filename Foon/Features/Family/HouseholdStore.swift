@@ -47,6 +47,12 @@ final class HouseholdStore {
 
     let userID: UUID
     let client: HouseholdClient
+    /// Where the household and family stay between launches (#428). Set by the gate, which has the model context; nil in
+    /// previews and most tests.
+    var copy: HouseholdCopy?
+    /// This household is the phone's copy of it, opened with no signal: names, emoji and roles only. The next load that reaches
+    /// the server replaces it, and nothing about allergies or settings is in it.
+    private(set) var isShowingCopy = false
     private let deviceTimeZone: () -> String
 
     /// Away stretches for one person (#404).
@@ -151,6 +157,8 @@ final class HouseholdStore {
         consentRequests = ParentalConsentBook()
         attendanceTemplates = []
         memberAway.reset()
+        copy?.clear()
+        isShowingCopy = false
         phase = .needsHousehold
         return true
     }
@@ -266,14 +274,37 @@ final class HouseholdStore {
             parentalConsentMemberIDs = consents
             agreements = status ?? agreements
             phase = .ready(loaded)
+            isShowingCopy = false
+            persistCopy()
         } catch {
             // A view going away cancels its load; that isn't a failure to show.
             guard generation == loadGeneration, !Task.isCancelled, !quietly else { return }
+            if household == nil, !phase.isHeld, openFromCopy(after: error) { return }
             if household == nil, !phase.isHeld { phase = .failed }
             errorMessage = String(localized: "Couldn't load your household. Check your connection and try again.")
             return
         }
         await saveDeviceTimeZoneIfMissing()
+    }
+
+    /// With no signal at all, the phone's copy of the household opens Foon (#428). Only a connection failure does: any other
+    /// answer could mean the account has no access, and the copy mustn't override that.
+    private func openFromCopy(after error: any Error) -> Bool {
+        guard OfflineReplay.classify(error) == .offline, !(error is CancellationError),
+              let saved = copy?.read(for: userID) else { return false }
+        members = saved.members
+        invitedMemberIDs = []
+        parentalConsentMemberIDs = []
+        phase = .ready(saved.household)
+        isShowingCopy = true
+        errorMessage = nil
+        return true
+    }
+
+    /// Keeps the phone's copy as the server last said, once it has said it.
+    private func persistCopy() {
+        guard !isShowingCopy, let household else { return }
+        copy?.save(household: household, members: members, for: userID)
     }
 
     /// Only creating a household writes its time zone, so an older one has none and the server falls back to New York.
@@ -287,6 +318,7 @@ final class HouseholdStore {
         updated.timeZone = zone
         current.settings = updated
         phase = .ready(current)
+        persistCopy()
     }
 
     /// The owner's first-run setup is still to do (or was interrupted): show onboarding.
@@ -313,6 +345,7 @@ final class HouseholdStore {
             current.name = name
             current.emoji = emoji
             phase = .ready(current)
+            persistCopy()
             errorMessage = nil
             return true
         } catch {
@@ -337,6 +370,7 @@ final class HouseholdStore {
                 .withFoodRules(of: household.planningSettings)
                 .withDinnerJobs(of: household.planningSettings)
             phase = .ready(household)
+            persistCopy()
             errorMessage = nil
             return true
         } catch {
@@ -387,6 +421,7 @@ final class HouseholdStore {
             guard var household else { return false }
             household.settings = changes.applied(to: household.planningSettings)
             phase = .ready(household)
+            persistCopy()
             errorMessage = nil
             return true
         } catch {
@@ -663,6 +698,7 @@ final class HouseholdStore {
                 loadGeneration += 1
                 members.append(added)
             }
+            persistCopy()
             return true
         } catch {
             // The codes can't say which rule it was, so these say only what's true of all of them. 42501: the guard on
@@ -797,6 +833,7 @@ final class HouseholdStore {
                 unlinked.userID = nil
                 return unlinked
             }
+            copy?.forget(memberID: member.id)
             return true
         } catch {
             errorMessage = String(localized: "Couldn't withdraw consent. Check your connection and try again.")
@@ -824,6 +861,7 @@ final class HouseholdStore {
         // A fetch that started before this would bring them back.
         loadGeneration += 1
         members = members.filter { $0.id != member.id }
+        copy?.forget(memberID: member.id)
         parentalConsentMemberIDs.remove(member.id)
         consentRequests.forget(member.id)
         invitedMemberIDs.remove(member.id)

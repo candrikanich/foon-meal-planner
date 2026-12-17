@@ -10,6 +10,7 @@ import UIKit
 struct StoreModeView: View {
     @Environment(SyncService.self) private var sync: SyncService?
     @Environment(HouseholdStore.self) private var household
+    @Environment(LibraryStore.self) private var library: LibraryStore?
     @Environment(\.dismiss) private var dismiss
     @Query private var lines: [CachedListItem]
     @Query private var items: [CachedItem]
@@ -35,6 +36,9 @@ struct StoreModeView: View {
         NavigationStack {
             List {
                 Group {
+                    if library?.lookup == .unread {
+                        Section { AllergiesUnreadNote() }
+                    }
                     if let progress = ListBoard.cartProgress(inCart: board.cart.count,
                                                              toGo: board.aisles.reduce(0) { $0 + $1.entries.count }) {
                         Section {
@@ -126,6 +130,10 @@ struct StoreModeView: View {
             if ShoppingTrip(rawValue: savedTrip) == nil { savedTrip = ShoppingTrip(start: .now).rawValue }
         }
         .onDisappear { keepAwake(false) }
+        .task {
+            // Opened from a cold start with no signal: say the allergies can't be checked rather than show nothing (#428).
+            if let library, library.shouldStartLoad(holding: []) { await library.load(members: household.members) }
+        }
     }
 
     private func row(_ entry: ListEntry, checked: Bool) -> some View {
@@ -207,6 +215,17 @@ private func storeModePreview() -> some View {
         .modelContainer(SyncService.previewContainer())
 }
 
+@MainActor
+private func offlineStoreModePreview() -> some View {
+    let library = LibraryStore(householdID: Household.sample.id, client: .offline)
+    return storeModePreview()
+        .environment(library)
+        .task { await library.load(members: Member.sampleFamily) }
+}
+
 #Preview { storeModePreview() }
 #Preview("Dark") { storeModePreview().preferredColorScheme(.dark) }
 #Preview("AX2") { storeModePreview().dynamicTypeSize(.accessibility2) }
+#Preview("Offline launch") { offlineStoreModePreview() }
+#Preview("Offline launch · Dark") { offlineStoreModePreview().preferredColorScheme(.dark) }
+#Preview("Offline launch · AX2") { offlineStoreModePreview().dynamicTypeSize(.accessibility2) }

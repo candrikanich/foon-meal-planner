@@ -83,6 +83,14 @@ extension CatalogDish {
 }
 
 extension LibraryClient {
+    /// A phone with no signal: nothing loads, so allergies stay unread (#428).
+    static var offline: LibraryClient {
+        var client = preview()
+        client.meals = { _ in throw URLError(.notConnectedToInternet) }
+        client.allergies = { _ in throw URLError(.notConnectedToInternet) }
+        return client
+    }
+
     /// Serves the sample library and catalog; Nora (a kid in the sample family) can't have milk.
     static func preview(meals: [LibraryMeal] = LibraryMeal.sampleLibrary) -> LibraryClient {
         LibraryClient(

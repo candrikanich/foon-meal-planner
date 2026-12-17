@@ -55,6 +55,9 @@ struct AllergyCheck: Equatable, Sendable {
     var flags: [AllergyFlag] = []
     var note: String? = nil
 
+    /// What a screen shows while no allergies have been read: no flags, and the reason, never an empty check.
+    static var unread: AllergyCheck { AllergyCheck(note: AllergyMatcher.offlineNote) }
+
     /// Everything said, for VoiceOver.
     var texts: [String] { flags.map(\.summary) + [note].compactMap { $0 } }
 }
@@ -69,6 +72,10 @@ enum LibraryLookup: Equatable, Sendable {
     /// The last load gave no answer, or a refresh couldn't read the allergies. They may be unknown or out of date: a dish it
     /// can find keeps its last flags and says so, and one it can't says it couldn't be checked, to everyone.
     case failed
+    /// This phone holds no allergies and none have been read since it opened: the library has never loaded, and its load gave no
+    /// answer (opening Foon with no signal, #428). Allergies are never kept on the phone between launches, so every place that
+    /// would show flags says it can't check, whatever else it knows. Out of date, never waiting, and never "no allergies".
+    case unread
     /// The last full load worked, and no refresh since has failed to read the allergies. A refresh that can't read the dishes
     /// keeps what it had, so this means "read", not "read just now".
     case loaded
@@ -76,7 +83,7 @@ enum LibraryLookup: Equatable, Sendable {
     /// A dish that isn't there may be about to be: don't warn yet.
     var isWaiting: Bool { self == .loading || self == .retrying }
     /// What's been read may be missing someone's allergy.
-    var isOutOfDate: Bool { self == .failed || self == .retrying }
+    var isOutOfDate: Bool { self == .failed || self == .retrying || self == .unread }
 }
 
 /// Flags dishes against the household's allergies by keyword, never by AI. Pure and deterministic, so the
@@ -150,6 +157,11 @@ enum AllergyMatcher {
         let isBare = dish.ingredients.isEmpty && members.contains(where: \.hasAllergies)
         return AllergyCheck(flags: flags(ingredients: dish.ingredients, members: members),
                             note: isBare ? String(localized: "No ingredients yet, so allergies can't be checked") : nil)
+    }
+
+    /// What every allergy surface says when none were read since the app opened (`LibraryLookup.unread`).
+    static var offlineNote: String {
+        String(localized: "Can't check allergies offline. Reconnect before cooking.")
     }
 
     /// The allergies couldn't be read just now, so someone's may be missing from what a dish shows.

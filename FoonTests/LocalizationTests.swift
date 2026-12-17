@@ -29,6 +29,7 @@ struct LocalizationTests {
         "This Week", "Library", "Tonight", "Fend for yourselves",
         // Store and redeem errors
         "Couldn't load your household. Check your connection and try again.",
+        "Can't check allergies offline. Reconnect before cooking.",
         "Sign in didn't work. Check your connection and try again.",
         "That invite has expired. Ask for a new one.",
         // Family row details and the editor's title

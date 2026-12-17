@@ -8,6 +8,7 @@ enum DraftAllergies {
     /// What's typed so far, plus the sides: a library side brings its ingredients, an item side is its own name.
     static func check(ingredients: [String], sides: [MealDraft.Side] = [], library: [LibraryMeal],
                       members: [MemberAllergies], lookup: LibraryLookup) -> AllergyCheck {
+        if lookup == .unread { return .unread }
         let named = ingredients.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         let byID = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let sideMeals = sides.compactMap { side -> LibraryMeal? in
@@ -31,6 +32,7 @@ enum DraftAllergies {
 
     /// A starter dish: its own ingredients are all there is.
     static func check(catalog dish: CatalogDish, members: [MemberAllergies], lookup: LibraryLookup) -> AllergyCheck {
+        if lookup == .unread { return .unread }
         let check = AllergyMatcher.check(catalog: dish, members: members)
         return AllergyCheck(flags: check.flags, note: check.note ?? outOfDate(lookup))
     }

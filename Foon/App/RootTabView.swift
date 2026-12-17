@@ -63,6 +63,7 @@ struct RootTabView: View {
             }
         }
         .environment(library)
+        .onChange(of: household.isShowingCopy, initial: true) { _, showing in library.openedFromCopy = showing }
         .environment(week)
         .environment(dinner)
         .environment(ideas)

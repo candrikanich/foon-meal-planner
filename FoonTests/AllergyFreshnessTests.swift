@@ -493,7 +493,7 @@ struct AReplacedLoadTests {
         await store.load(members: [])
         let missing = WeekNight(id: UUID(), date: sunday.adding(days: 1), effort: .normal, dinnerTime: nil, mealID: UUID(),
                                 mealName: "New", quickPick: nil, locked: false, attendance: [:])
-        #expect(allergyTexts(missing, store: store) == [FreezerStash.allergyUnknownNote(for: nil, isLoading: false)])
+        #expect(allergyTexts(missing, store: store) == [FreezerStash.allergyUnknownNote(for: nil, lookup: .failed)])
     }
 
     @Test func aFailureThenACancelledReplacementIsntLoaded() async {
@@ -629,13 +629,13 @@ struct SwapRowTests {
         #expect(SwapRow.allergyCheck(mac, on: nil, library: [mac], allergies: allergies, lookup: .loaded).texts
                 == ["Contains milk (Nora)"])
         let dish = CatalogDish.fixture(name: "Mac", ingredients: ["milk"])
-        #expect(SwapRow.allergyCheck(catalog: dish, on: nil, allergies: allergies).texts == ["Contains milk (Nora)"])
+        #expect(SwapRow.allergyCheck(catalog: dish, on: nil, allergies: allergies, lookup: .loaded).texts == ["Contains milk (Nora)"])
     }
 
     @Test func aCatalogDishCountsWhoeversHome() {
         let dish = CatalogDish.fixture(name: "Mac", ingredients: ["milk"])
-        #expect(SwapRow.allergyCheck(catalog: dish, on: night(home: [nora: false]), allergies: allergies) == AllergyCheck())
-        #expect(SwapRow.allergyCheck(catalog: dish, on: night(home: [owen: true]), allergies: allergies).texts
+        #expect(SwapRow.allergyCheck(catalog: dish, on: night(home: [nora: false]), allergies: allergies, lookup: .loaded) == AllergyCheck())
+        #expect(SwapRow.allergyCheck(catalog: dish, on: night(home: [owen: true]), allergies: allergies, lookup: .loaded).texts
                 == ["Contains milk (Nora)"], "no row for her")
     }
 

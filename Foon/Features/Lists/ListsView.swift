@@ -8,6 +8,7 @@ import TipKit
 struct ListsView: View {
     @Environment(SyncService.self) private var sync: SyncService?
     @Environment(HouseholdStore.self) private var household
+    @Environment(LibraryStore.self) private var library: LibraryStore?
     @Environment(SubscriptionStore.self) private var subscription
     @Environment(\.itemClient) private var itemClient
     @Query private var lines: [CachedListItem]
@@ -41,6 +42,9 @@ struct ListsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if library?.lookup == .unread {
+                    Section { AllergiesUnreadNote() }.listRowBackground(Palette.cardSurface)
+                }
                 if let storeRuns {
                     StoreRunSection(store: storeRuns, me: household.me, members: household.members)
                 }
@@ -118,6 +122,10 @@ struct ListsView: View {
                 }
                 await storeRuns?.load()
                 await forwarded?.load()
+            }
+            .task(id: household.household?.id) {
+                // Opened with no signal, the lists have no allergies to go on: read them, or say they can't be (#428).
+                if let library, library.shouldStartLoad(holding: []) { await library.load(members: household.members) }
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
@@ -424,6 +432,15 @@ private func listsPreview() -> some View {
         .modelContainer(try! SyncService.inMemoryContainer())
 }
 
+/// Opened with no signal: the lists from the phone's copy, and no allergies to check against.
+@MainActor
+private func offlineListsPreview() -> some View {
+    let library = LibraryStore(householdID: Household.sample.id, client: .offline)
+    return listsPreview()
+        .environment(library)
+        .task { await library.load(members: Member.sampleFamily) }
+}
+
 private func previewEntry(_ name: String, quantity: String? = nil, list: ListKind = .weekly,
                           urgency: ListUrgency = .whenever, note: String? = nil,
                           nights: [ListNightRef] = [], checkedAt: Date? = nil) -> ListEntry {
@@ -461,6 +478,9 @@ private struct ListRowsPreview: View {
 #Preview("Lists") { listsPreview() }
 #Preview("Lists · Dark") { listsPreview().preferredColorScheme(.dark) }
 #Preview("Lists · AX3") { listsPreview().dynamicTypeSize(.accessibility3) }
+#Preview("Lists · Offline launch") { offlineListsPreview() }
+#Preview("Lists · Offline launch · Dark") { offlineListsPreview().preferredColorScheme(.dark) }
+#Preview("Lists · Offline launch · AX3") { offlineListsPreview().dynamicTypeSize(.accessibility3) }
 #Preview("Rows") { ListRowsPreview() }
 #Preview("Rows · Dark") { ListRowsPreview().preferredColorScheme(.dark) }
 #Preview("Rows · AX3 long text") { ListRowsPreview().dynamicTypeSize(.accessibility3) }

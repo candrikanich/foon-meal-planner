@@ -118,9 +118,9 @@ struct FreezerTextTests {
     }
 
     @Test func aDishWeCantReadSaysAllergiesArentChecked() {
-        #expect(FreezerStash.allergyUnknownNote(for: nil, isLoading: false)?.contains("allergies") == true)
-        #expect(FreezerStash.allergyUnknownNote(for: nil, isLoading: true) == nil, "still loading")
-        #expect(FreezerStash.allergyUnknownNote(for: LibraryMeal.fixture(), isLoading: false) == nil)
+        #expect(FreezerStash.allergyUnknownNote(for: nil, lookup: .failed)?.contains("allergies") == true)
+        #expect(FreezerStash.allergyUnknownNote(for: nil, lookup: .loading) == nil, "still loading")
+        #expect(FreezerStash.allergyUnknownNote(for: LibraryMeal.fixture(), lookup: .failed) == nil)
     }
 
     @Test func aStateAnOlderBuildDoesntKnowReadsAsGone() throws {

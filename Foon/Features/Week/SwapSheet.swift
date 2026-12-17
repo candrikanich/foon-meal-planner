@@ -9,11 +9,13 @@ enum SwapRow {
         NightBadges.allergyCheck(dish: meal, library: library, allergies: allergies, home: home(night, allergies), lookup: lookup)
     }
 
-    static func allergyCheck(catalog dish: CatalogDish, on night: WeekNight?, allergies: [MemberAllergies]) -> AllergyCheck {
-        NightBadges.allergyCheck(catalog: dish, allergies: allergies, home: home(night, allergies))
+    static func allergyCheck(catalog dish: CatalogDish, on night: WeekNight?, allergies: [MemberAllergies],
+                             lookup: LibraryLookup) -> AllergyCheck {
+        NightBadges.allergyCheck(catalog: dish, allergies: allergies, home: home(night, allergies), lookup: lookup)
     }
 
     static func allergyCheck(offer: FreezerStash.Offer, lookup: LibraryLookup) -> AllergyCheck {
+        if lookup == .unread { return .unread }
         let note = offer.uncheckedNote ?? (lookup.isOutOfDate ? AllergyMatcher.outOfDateNote : nil)
         return AllergyCheck(flags: offer.flags, note: note)
     }
@@ -339,7 +341,8 @@ struct SwapSheet: View {
     }
 
     private func catalogRow(_ dish: CatalogDish) -> some View {
-        let allergies = SwapRow.allergyCheck(catalog: dish, on: night, allergies: library.allergies)
+        let allergies = SwapRow.allergyCheck(catalog: dish, on: night, allergies: library.allergies,
+                                               lookup: week.lookup(library.lookup))
         return Button { Task { await chooseCatalog(dish) } } label: {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Label(dish.name, systemImage: "plus.circle")
