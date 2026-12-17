@@ -167,6 +167,44 @@ struct HouseholdCopyTests {
         #expect(copy.read(for: me)?.household.emoji == "🏡")
     }
 
+    @Test func theServerSayingThereIsNoHouseholdNeverOpensTheCopy() async {
+        await store(online()).load()
+        var client = HouseholdClient.fake(myHousehold: { nil })
+        client.accessHold = { throw URLError(.notConnectedToInternet) }
+        let removed = store(client)
+        await removed.load()
+        #expect(removed.phase == .failed, "not knowing about a hold is a failure, never the old family")
+        #expect(!removed.isShowingCopy)
+        #expect(copy.read(for: me) == nil, "the server said they have none, so nothing of the old one stays")
+    }
+
+    @Test func planningWaitsForTheRealHouseholdAndFoodRules() async {
+        await store(online()).load()
+        let reconnecting = Mutex(false)
+        let household = household
+        let family = [ann, nora]
+        let cold = store(.fake(
+            myHousehold: {
+                if !reconnecting.withLock({ $0 }) { throw URLError(.notConnectedToInternet) }
+                return household
+            },
+            members: { _ in family }))
+        await cold.load()
+        #expect(!(await cold.settledForPlanning()), "still the copy: its default settings would ignore the family's rules")
+        #expect(cold.isShowingCopy)
+
+        reconnecting.withLock { $0 = true }
+        #expect(await cold.settledForPlanning())
+        #expect(cold.household?.planningSettings.foodRules.count == 1)
+        #expect(cold.members.first { $0.id == nora.id }?.awayUntil != nil, "away dates are the real ones")
+    }
+
+    @Test func aHouseholdFromTheServerIsAlwaysSettled() async {
+        let live = store(online())
+        await live.load()
+        #expect(await live.settledForPlanning())
+    }
+
     // MARK: No allergy data
 
     /// The copy's tables hold exactly these columns. Adding one fails here, so what goes on the phone is decided on purpose.

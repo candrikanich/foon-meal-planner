@@ -252,8 +252,12 @@ final class HouseholdStore {
     private func fetch(quietly: Bool) async {
         loadGeneration += 1
         let generation = loadGeneration
+        // The server answered that there's no household: a failure after that mustn't bring the old family back from the copy.
+        var serverSaidNone = false
         do {
             guard let loaded = try await client.myHousehold() else {
+                serverSaidNone = true
+                copy?.clear()
                 // A held kid's account has no household either. Not knowing is a failure, never "not held": a held
                 // kid who started a household of their own couldn't be linked back.
                 let hold = try await readAccessHold()
@@ -279,7 +283,7 @@ final class HouseholdStore {
         } catch {
             // A view going away cancels its load; that isn't a failure to show.
             guard generation == loadGeneration, !Task.isCancelled, !quietly else { return }
-            if household == nil, !phase.isHeld, openFromCopy(after: error) { return }
+            if household == nil, !phase.isHeld, !serverSaidNone, openFromCopy(after: error) { return }
             if household == nil, !phase.isHeld { phase = .failed }
             errorMessage = String(localized: "Couldn't load your household. Check your connection and try again.")
             return
@@ -299,6 +303,13 @@ final class HouseholdStore {
         isShowingCopy = true
         errorMessage = nil
         return true
+    }
+
+    /// Whether what's on screen came from the server, so a plan built from it uses the family's real food rules, away dates and
+    /// schedules. On the phone's copy it asks the server once more; false when there's still no signal (#428).
+    func settledForPlanning() async -> Bool {
+        if isShowingCopy { await refreshQuietly() }
+        return !isShowingCopy
     }
 
     /// Keeps the phone's copy as the server last said, once it has said it.

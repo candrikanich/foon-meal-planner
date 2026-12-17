@@ -144,7 +144,7 @@ struct WeekView: View {
         .onChange(of: household.members) { _, members in
             // Someone joined or left, maybe on another phone: their allergies come and go with them.
             Task { await library.refreshReactions(members: members) }
-            if canPlan { Task { await week.fillInMissing(members: members) } }
+            if canPlan, !household.isShowingCopy { Task { await week.fillInMissing(members: members) } }
         }
     }
 
@@ -206,6 +206,8 @@ struct WeekView: View {
     /// Waits for the household, so the first load uses its real shopping day.
     private func load() async {
         guard household.household != nil else { return }
+        // Opened with no signal: swap the phone's copy for the real household as soon as there is one, also on a pull.
+        if household.isShowingCopy { await household.refreshQuietly() }
         await reminders?.sendWaitingAnswers()
         week.readOffline(from: sync)
         // The library (allergy flags, sides, serving notes, and Build) loads alongside the week, not before it, for
@@ -230,7 +232,7 @@ struct WeekView: View {
             // A full library load just read them; otherwise last night's answers count in the next build.
             await library.refreshReactions(members: household.members)
         }
-        if canPlan { await week.fillInMissing(members: household.members) }
+        if canPlan, !household.isShowingCopy { await week.fillInMissing(members: household.members) }
     }
 
     /// Only in the days the year's card can show (December 26 through January 7), quiet on failure like the recap.
@@ -283,12 +285,17 @@ struct WeekView: View {
 
     @ViewBuilder
     private func planned(_ layout: WeekLayout) -> some View {
+        if canPlan, household.isShowingCopy {
+            Label("Needs a connection to plan the week", systemImage: "wifi.slash")
+                .font(.foonCaption)
+                .foregroundStyle(.secondary)
+        }
         if canPlan, layout.progress == .unplanned, !layout.plannable.isEmpty {
             Button { Task { await build() } } label: {
                 Label("Build my week", systemImage: "wand.and.stars")
             }
             .buttonStyle(.pill(.prominent, fullWidth: true))
-            .disabled(week.isBuilding)
+            .disabled(week.isBuilding || household.isShowingCopy)
         } else if canPlan, layout.progress == .partlyPlanned {
             ViewThatFits(in: .horizontal) {
                 HStack {
@@ -336,7 +343,7 @@ struct WeekView: View {
             .font(.foonHeadline)
             .tint(Palette.paprika)
             .frame(minHeight: Metrics.minTapHeight)
-            .disabled(week.isBuilding)
+            .disabled(week.isBuilding || household.isShowingCopy)
     }
 
     /// Later nights sit on the page itself, divided by hairlines: only tonight gets a card.
@@ -513,7 +520,7 @@ struct WeekView: View {
                 Button("Build my week") { Task { await build() } }
                     .buttonStyle(.borderedProminent)
                     .tint(Palette.paprika)
-                    .disabled(week.isStarting || week.isBuilding)
+                    .disabled(week.isStarting || week.isBuilding || household.isShowingCopy)
                 Button("Start with empty nights") { Task { await week.startWeek() } }
                     .disabled(week.isStarting || week.isBuilding)
             } else {
@@ -535,7 +542,7 @@ struct WeekView: View {
         if canPlan, let layout = week.layout, layout.progress != .unplanned {
             ToolbarItem(placement: .secondaryAction) {
                 Button("Rebuild unlocked nights", systemImage: "wand.and.stars") { Task { await build() } }
-                    .disabled(week.isBuilding)
+                    .disabled(week.isBuilding || household.isShowingCopy)
             }
         }
         ToolbarItem(placement: .primaryAction) {
@@ -555,7 +562,7 @@ struct WeekView: View {
             toggleLock: { Task { await week.toggleLock(nightID: night.id) } },
             // Quick-pick nights change through Swap (#25); shuffle re-rolls meals and fills empty nights.
             // Nor on a doubled or freezer night: changing it moves something else, and Swap says what first.
-            shuffle: night.quickPick == nil && !week.isBuilding
+            shuffle: night.quickPick == nil && !week.isBuilding && !household.isShowingCopy
                 && DoubleIt.changeWarning(for: night, in: week.week?.nights ?? []) == nil
                 ? { Task { await shuffle(night.id) } } : nil,
             swap: week.isBuilding ? nil : { swappingNight = night.id },
@@ -567,6 +574,8 @@ struct WeekView: View {
 
     /// The library must load before drafting from it; nil when it didn't.
     private func planningContext() async -> PlanningContext? {
+        // The phone's copy of the household has none of the family's rules or away dates: never plan from it (#428).
+        guard await household.settledForPlanning() else { return nil }
         if library.hasLoaded {
             // A phone left open: another parent's allergy or last night's answers should be on the cards this builds.
             await library.refreshReactions(members: household.members)
