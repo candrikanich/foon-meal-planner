@@ -59,11 +59,15 @@ struct PillButtonStyle: ButtonStyle {
         let tint: Color
         let fullWidth: Bool
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
         var body: some View {
             configuration.label
                 .font(.foonHeadline)
-                .lineLimit(2)
+                // Two lines can still cut a word at accessibility sizes, and a list row clips what doesn't fit.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .labelStyle(PillLabelStyle())
                 .multilineTextAlignment(.center)
                 .foregroundStyle(kind == .prominent ? Palette.onPaprika : tint)
                 .padding(.horizontal, Spacing.l)
@@ -73,6 +77,16 @@ struct PillButtonStyle: ButtonStyle {
                 .contentShape(Capsule())
                 .opacity(configuration.isPressed ? 0.7 : 1)
                 .opacity(isEnabled ? 1 : 0.4)
+        }
+    }
+}
+
+/// The default label clipped its title mid-word at accessibility sizes ("Load a samp"); in a plain HStack the title wraps.
+private struct PillLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+            configuration.icon
+            configuration.title
         }
     }
 }

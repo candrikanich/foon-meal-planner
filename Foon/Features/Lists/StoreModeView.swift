@@ -204,7 +204,7 @@ private func storeModePreview() -> some View {
                   run: StoreRun(id: UUID(), startedBy: nil, startedAt: .now.addingTimeInterval(-300),
                                 endsAt: .now.addingTimeInterval(300)))
         .environment(HouseholdStore.preview())
-        .modelContainer(try! SyncService.inMemoryContainer())
+        .modelContainer(SyncService.previewContainer())
 }
 
 #Preview { storeModePreview() }

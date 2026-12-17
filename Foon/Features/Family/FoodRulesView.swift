@@ -15,6 +15,14 @@ struct FoodRulesView: View {
     var body: some View {
         Form {
             Group {
+                // The screen's intro, as plain text: in the section header it read as part of the heading.
+                Section {
+                    Text("Rules for suggestions, not for people.")
+                        .font(.foonBody)
+                        .foregroundStyle(Color.secondary)
+                        .listRowBackground(Color.clear)
+                }
+
                 allergySection
 
                 Section {
@@ -30,10 +38,7 @@ struct FoodRulesView: View {
                         }
                     }
                 } header: {
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text("Rules for suggestions, not for people.")
-                        Text("What you skip")
-                    }
+                    Text("What you skip")
                 } footer: {
                     Text("Fish doesn't count as meat here. Foon won't plan a dish on those nights if its name or ingredients look like they break the rule. Swap lists what it held back, so you can pick one anyway, and anything the family asks for still lands with a note on the card.")
                 }

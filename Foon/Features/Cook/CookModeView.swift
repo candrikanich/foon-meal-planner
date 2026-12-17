@@ -4,6 +4,7 @@ import SwiftUI
 /// screen kept awake, and allergy flags and tonight's serving notes up front. For beginner cooks as much as anyone.
 struct CookModeView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let meal: LibraryMeal
     /// What the dish contains that someone can't have (`CookAllergies`). Never behind a tap.
     let allergies: AllergyCheck
@@ -193,8 +194,11 @@ struct CookModeView: View {
         }
     }
 
+    // Side by side, "Start cooking" runs out of room at accessibility sizes, so the buttons stack there.
     private var controls: some View {
-        HStack(spacing: Spacing.s) {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.s))
+                                                         : AnyLayout(HStackLayout(spacing: Spacing.s))
+        return layout {
             Button {
                 withAnimation { page = max(page - 1, 0) }
             } label: {

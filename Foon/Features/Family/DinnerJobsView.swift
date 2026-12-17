@@ -15,6 +15,14 @@ struct DinnerJobsView: View {
     var body: some View {
         Form {
             Group {
+                // The screen's intro, as plain text: in the section header it read as part of the heading.
+                Section {
+                    Text("Small jobs, shared fairly.")
+                        .font(.foonBody)
+                        .foregroundStyle(Color.secondary)
+                        .listRowBackground(Color.clear)
+                }
+
                 tonightSection
 
                 Section {
@@ -25,10 +33,7 @@ struct DinnerJobsView: View {
                         ))
                     }
                 } header: {
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text("Small jobs, shared fairly.")
-                        Text("Which jobs")
-                    }
+                    Text("Which jobs")
                 } footer: {
                     Text("Foon takes turns among whoever's home each night, and whoever's cooking gets the night off. Nobody checks anything off, and Foon doesn't keep score.")
                 }

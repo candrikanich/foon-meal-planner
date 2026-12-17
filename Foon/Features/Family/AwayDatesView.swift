@@ -34,6 +34,14 @@ struct AwayDatesView: View {
     var body: some View {
         Form {
             Group {
+                // The screen's intro, as plain text: in the section header it read as part of the heading.
+                Section {
+                    Text("Leave those nights out of the plan.")
+                        .font(.foonBody)
+                        .foregroundStyle(Color.secondary)
+                        .listRowBackground(Color.clear)
+                }
+
                 if !dates.isEmpty {
                     Section("Everyone") {
                         ForEach(dates) { stretch in
@@ -107,10 +115,7 @@ struct AwayDatesView: View {
                 .tint(Palette.paprika)
                 .disabled(isSaving)
         } header: {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text("Leave those nights out of the plan.")
-                Text("Add away dates")
-            }
+            Text("Add away dates")
         } footer: {
             if let person = chosenPerson {
                 Text("\(person.firstName) shows as out on those nights: not asked about dinner, and left off allergy checks and Build my week. Dinners stay planned.")
