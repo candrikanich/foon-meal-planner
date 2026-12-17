@@ -285,18 +285,15 @@ struct WeekView: View {
 
     @ViewBuilder
     private func planned(_ layout: WeekLayout) -> some View {
-        if canPlan, household.isShowingCopy {
-            Label("Needs a connection to plan the week", systemImage: "wifi.slash")
-                .font(.foonCaption)
-                .foregroundStyle(.secondary)
-        }
         if canPlan, layout.progress == .unplanned, !layout.plannable.isEmpty {
+            needsConnectionNote
             Button { Task { await build() } } label: {
                 Label("Build my week", systemImage: "wand.and.stars")
             }
             .buttonStyle(.pill(.prominent, fullWidth: true))
             .disabled(week.isBuilding || household.isShowingCopy)
         } else if canPlan, layout.progress == .partlyPlanned {
+            needsConnectionNote
             ViewThatFits(in: .horizontal) {
                 HStack {
                     openNightsLabel(layout.emptyNights.count)
@@ -331,6 +328,16 @@ struct WeekView: View {
                 Text(earlierText(layout.past.count)).font(.foonHeadline).foregroundStyle(Palette.ink)
             }
             .tint(Palette.paprika)
+        }
+    }
+
+    /// Only beside a planning button that's off on the phone's copy (#428), not on a week with nothing left to plan.
+    @ViewBuilder
+    private var needsConnectionNote: some View {
+        if household.isShowingCopy {
+            Label("Needs a connection to plan the week", systemImage: "wifi.slash")
+                .font(.foonCaption)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -504,6 +511,7 @@ struct WeekView: View {
             VStack(spacing: 8) {
                 if canPlan {
                     Text("Foon drafts the week from your library and who's home each night. You can change any night.")
+                    needsConnectionNote
                 } else {
                     Text("Your planner hasn't planned this week yet. Tell them what you'd like.")
                 }
