@@ -105,6 +105,27 @@ struct AllergyChips: View {
     .dynamicTypeSize(.accessibility2)
 }
 
+#Preview("Allergies unread (opened offline)") {
+    VStack(alignment: .leading, spacing: 4) { AllergyChips(check: .unread) }
+        .padding()
+        .frame(width: 320)
+}
+
+#Preview("Allergies unread · Dark") {
+    VStack(alignment: .leading, spacing: 4) { AllergyChips(check: .unread) }
+        .padding()
+        .frame(width: 320)
+        .background(Palette.cream)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Allergies unread · AX2") {
+    VStack(alignment: .leading, spacing: 4) { AllergyChips(check: .unread) }
+        .padding()
+        .frame(width: 320)
+        .dynamicTypeSize(.accessibility2)
+}
+
 #Preview("Palette") {
     let swatches: [(String, Color)] = [
         ("Paprika", Palette.paprika), ("Cream", Palette.cream), ("Card", Palette.cardSurface),

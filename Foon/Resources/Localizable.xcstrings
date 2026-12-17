@@ -1584,6 +1584,9 @@
     "Busy evening? Mark it rushed" : {
 
     },
+    "Can't check allergies offline. Reconnect before cooking." : {
+
+    },
     "Can't do it tonight? Just trade. Foon doesn't keep score." : {
 
     },
@@ -3569,6 +3572,9 @@
     },
     "Needed for %@" : {
       "comment" : "Spoken for a list row: the dishes and nights that need this item"
+    },
+    "Needs a connection to plan the week" : {
+
     },
     "Needs a parent's OK again" : {
 

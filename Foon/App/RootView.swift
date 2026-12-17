@@ -131,7 +131,10 @@ struct HouseholdGate: View {
         // Inside the store's environment, since its waiting screen offers Delete my account.
         .modifier(SignificantChangeGate())
         .environment(store)
-        .task { await store.load() }
+        .task {
+            store.copy = HouseholdCopy(context: context)
+            await store.load()
+        }
     }
 
     /// No household for this account (the owner deleted it, this person was removed, or a hold signed them out):
@@ -182,6 +185,25 @@ struct ConfigurationMissingView: View {
         .modelContainer(try! SyncService.inMemoryContainer())
         .task { await session.start() }
 }
+
+/// No signal at launch: the household opens from what the phone kept of it (names, emoji and roles), and no allergies.
+@MainActor
+private func offlineLaunchPreview() -> some View {
+    let container = try! SyncService.inMemoryContainer()
+    HouseholdCopy(context: container.mainContext).save(household: .sample, members: Member.sampleFamily, for: .previewUser)
+    var client = HouseholdClient.preview()
+    client.myHousehold = { throw URLError(.notConnectedToInternet) }
+    let session = SessionStore(auth: .preview(signedIn: .previewUser))
+    return RootView(householdClient: client, syncClient: .preview, libraryClient: .offline, weekClient: .preview(),
+                    dinnerClient: .preview, ideasClient: .preview(), freezerClient: .preview)
+        .environment(session)
+        .modelContainer(container)
+        .task { await session.start() }
+}
+
+#Preview("Opened with no signal") { offlineLaunchPreview() }
+#Preview("Opened with no signal · Dark") { offlineLaunchPreview().preferredColorScheme(.dark) }
+#Preview("Opened with no signal · AX3") { offlineLaunchPreview().dynamicTypeSize(.accessibility3) }
 
 #Preview("Not configured") {
     ConfigurationMissingView()

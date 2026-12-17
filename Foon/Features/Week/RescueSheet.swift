@@ -7,6 +7,7 @@ enum RescueRow {
     /// as Swap's rows do.
     static func allergyCheck(_ idea: TonightRescue.Idea, lookup: LibraryLookup) -> AllergyCheck {
         if case .quickPick = idea.kind { return idea.allergies }
+        if lookup == .unread { return .unread }
         let note = idea.allergies.note ?? (lookup.isOutOfDate ? AllergyMatcher.outOfDateNote : nil)
         return AllergyCheck(flags: idea.allergies.flags, note: note)
     }

@@ -10,6 +10,7 @@ enum IdeaAllergies {
             return NightBadges.allergyCheck(dish: library.first { $0.id == mealID }, library: library, allergies: allergies,
                                             home: Set(allergies.map(\.memberID)), lookup: lookup)
         }
+        if lookup == .unread { return .unread }
         let name = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let flags = name.isEmpty ? [] : AllergyMatcher.flags(ingredients: [name], members: allergies)
         let note = allergies.contains(where: \.hasAllergies)

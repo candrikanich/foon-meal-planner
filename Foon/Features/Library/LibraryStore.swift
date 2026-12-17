@@ -18,10 +18,16 @@ final class LibraryStore {
     /// the newest load's answer was applied and a refresh hasn't since failed to read them. Anything else reads as failed, cancelled included: a closed sheet can cancel the load a screen behind it was waiting
     /// on, with nothing else to decide, and what was read before may be out of date, so it can't rule out a warning.
     var lookup: LibraryLookup {
+        if allergiesAreCurrent && !isLoading { return .loaded }
+        // Opened with no signal, on the phone's copy of the household, with no allergies read yet: there are none to go on, and
+        // none are kept on the phone (#428). Said at once, not after the load gives up, so no card waits or reads as safe.
+        if openedFromCopy && !hasLoaded { return .unread }
         if isLoading { return hasLoaded && !allergiesAreCurrent ? .retrying : .loading }
-        if allergiesAreCurrent { return .loaded }
         return loadGeneration == 0 ? .loading : .failed
     }
+    /// The household on screen is the phone's copy of it, opened with no signal (#428). Set from the household's store, so the
+    /// library says allergies are unread until one load reads them.
+    var openedFromCopy = false
     /// Whether a screen holding these dishes needs a full load rather than a refresh. A note says to pull down, and a pull has
     /// to be able to find the dish: one another phone just planned, or anything after a load that failed.
     func needsFullLoad(holding mealIDs: some Sequence<UUID>) -> Bool {

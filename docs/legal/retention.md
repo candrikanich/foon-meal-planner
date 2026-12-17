@@ -318,8 +318,12 @@ Foon's offline copy is erased when you sign out or your household is gone. It ho
 (this week and next, and last week for the recap, with who's home, check-ins, who's cooking and what was rated), and the
 current week's plan for This Week (#419): each night's dish, effort, who's home, the family's note on it (without who wrote
 it), and any dinner job picks, with the time of the pull. Every pull replaces it, so what the server has cleared (a kid's note
-when their data goes) leaves the phone at its next sync. It holds no allergies and no member names: those are read from the
-server and kept only while the app is open.
+when their data goes) leaves the phone at its next sync. It also holds the household copy that lets Foon open with no signal (#428): the household's name, emoji, owner, time zone and week
+start, and for each person their first name, emoji, adult or kid, parent, role, status and which sign-in is theirs. It holds
+no allergies, consents, schedules or away dates: allergies are read from the server and kept only while the app is open, and
+with no signal the app says it can't check them. Each load replaces the copy; deleting a kid or withdrawing consent drops that
+person's row at once, and the next load writes the family as the server lists it. Sign-out, a deleted household and having no
+household erase it with the rest.
 Calendar times, receipt photos, dinner-memory photos and shared files are never stored by Foon's servers; see the
 Privacy Policy.
 

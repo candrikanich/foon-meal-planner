@@ -14,6 +14,7 @@ enum FamilySettingsText {
     /// What Food rules says under the allergies. While they're first being read it says so, so the section is never
     /// empty in a way that reads as nobody having any.
     static func allergyNote(_ allergies: [MemberAllergies], lookup: LibraryLookup) -> String? {
+        if lookup == .unread { return AllergyMatcher.offlineNote }
         if lookup.isOutOfDate { return AllergyMatcher.outOfDateNote }
         guard lookup == .loaded else { return String(localized: "Checking allergies…") }
         return allergyLines(allergies).isEmpty

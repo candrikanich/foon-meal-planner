@@ -11,7 +11,7 @@ import SwiftData
 @Observable @MainActor
 final class SyncService {
     static let schema = Schema([CachedPlan.self, CachedNight.self, CachedListItem.self, CachedItem.self, PendingChange.self,
-                                CachedReminders.self, NotificationRecord.self])
+                                CachedReminders.self, NotificationRecord.self, CachedHousehold.self, CachedMember.self])
 
     private(set) var lastPulled: Date?
     private(set) var pendingCount = 0
@@ -60,6 +60,7 @@ final class SyncService {
         try context.delete(model: PendingChange.self)
         try context.delete(model: CachedReminders.self)
         try context.delete(model: NotificationRecord.self)
+        try HouseholdCopy.clear(in: context)
         try context.save()
     }
 
@@ -281,6 +282,8 @@ final class SyncService {
         try? context.delete(model: PendingChange.self, where: #Predicate { $0.householdID != household })
         try? context.delete(model: CachedReminders.self, where: #Predicate { $0.householdID != household })
         try? context.delete(model: NotificationRecord.self, where: #Predicate { $0.householdID != household })
+        try? context.delete(model: CachedHousehold.self, where: #Predicate { $0.id != household })
+        try? context.delete(model: CachedMember.self, where: #Predicate { $0.householdID != household })
         try? context.save()
     }
 

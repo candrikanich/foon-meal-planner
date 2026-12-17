@@ -14,13 +14,14 @@ enum NightBadges {
     /// keeps its last flags, and says they may be out of date: someone's allergy may be what's missing.
     static func allergyCheck(dish: LibraryMeal?, library: [LibraryMeal], allergies: [MemberAllergies], home: Set<UUID>,
                              lookup: LibraryLookup) -> AllergyCheck {
+        if lookup == .unread { return .unread }
         let athome = allergies.filter { home.contains($0.memberID) }
         if let dish {
             let check = AllergyMatcher.check(meal: dish, library: library, members: athome)
             return lookup.isOutOfDate && check.note == nil ? AllergyCheck(flags: check.flags, note: AllergyMatcher.outOfDateNote) : check
         }
         if lookup == .loaded, !athome.contains(where: \.hasAllergies) { return AllergyCheck() }
-        return AllergyCheck(note: FreezerStash.allergyUnknownNote(for: nil, isLoading: lookup.isWaiting))
+        return AllergyCheck(note: FreezerStash.allergyUnknownNote(for: nil, lookup: lookup))
     }
 
     /// A planned night's flags, as its day card works them out: its dish, or the one its leftovers are from. Nothing for a
@@ -38,8 +39,10 @@ enum NightBadges {
     }
 
     /// A starter dish offered in Swap's search, for whoever's home that night.
-    static func allergyCheck(catalog dish: CatalogDish, allergies: [MemberAllergies], home: Set<UUID>) -> AllergyCheck {
-        AllergyMatcher.check(catalog: dish, members: allergies.filter { home.contains($0.memberID) })
+    static func allergyCheck(catalog dish: CatalogDish, allergies: [MemberAllergies], home: Set<UUID>,
+                             lookup: LibraryLookup) -> AllergyCheck {
+        if lookup == .unread { return .unread }
+        return AllergyMatcher.check(catalog: dish, members: allergies.filter { home.contains($0.memberID) })
     }
 
     static func allergyBadges(_ check: AllergyCheck) -> [DayCardModel.Badge] {
