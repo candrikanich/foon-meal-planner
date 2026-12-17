@@ -6,6 +6,7 @@ import SwiftUI
 struct DinnerPromptsSection: View {
     @Environment(DinnerStore.self) private var dinner
     @Environment(HouseholdStore.self) private var household
+    @Environment(WeekStore.self) private var week: WeekStore?
     @State private var sheet: DinnerSheet?
 
     enum DinnerSheet: Identifiable {
@@ -40,7 +41,8 @@ struct DinnerPromptsSection: View {
                             ThanksChefCard(log: log, cook: cook, me: me)
                         }
                     }
-                    if sheet == nil, let message = dinner.errorMessage {
+                    // Offline, "Offline, as of …" already says why last night can't load; a red error on top of it reads as broken.
+                    if sheet == nil, !isOffline, let message = dinner.errorMessage {
                         Text(message).font(.callout).foregroundStyle(.red)
                     }
                 }
@@ -53,6 +55,8 @@ struct DinnerPromptsSection: View {
             }
         }
     }
+
+    private var isOffline: Bool { household.isShowingCopy || week?.isShowingLastRead == true }
 }
 
 /// One night's "How was it?": four reactions, then We had something else, Wasn't home, and Pass the phone.
