@@ -146,5 +146,5 @@ struct KeepOnHandView: View {
 private func keepOnHandPreview() -> some View {
     NavigationStack { KeepOnHandView() }
         .environment(HouseholdStore.preview())
-        .modelContainer(try! SyncService.inMemoryContainer())
+        .modelContainer(SyncService.previewContainer())
 }

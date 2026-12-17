@@ -275,7 +275,8 @@ struct RescueContent: View {
                 if let friendly = wording[idea.id] {
                     Text(friendly).font(.foonCaption).italic().foregroundStyle(Palette.ink)
                 }
-                Text(idea.why).font(.foonCaption).foregroundStyle(.secondary)
+                // Color.secondary, not .secondary: inside a Button the hierarchical style takes the tint and turns pale terracotta.
+                Text(idea.why).font(.foonCaption).foregroundStyle(Color.secondary)
                 AllergyChips(check: idea.allergies)
             }
             Spacer(minLength: 0)
